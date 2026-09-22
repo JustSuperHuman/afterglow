@@ -1,0 +1,23 @@
+const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('desktop', {
+  musicLibrary: () => ipcRenderer.invoke('music-library-list'),
+  readMusic: id => ipcRenderer.invoke('music-library-read', id),
+  openMusicFolder: () => ipcRenderer.invoke('music-library-open'),
+  onMusicLibrary: callback => { const listener = (_event, state) => callback(state); ipcRenderer.on('music-library-changed', listener); return () => ipcRenderer.removeListener('music-library-changed', listener); },
+  gpu: () => ipcRenderer.invoke('gpu-info'), saveVideo: bytes => ipcRenderer.invoke('save-video', bytes), openSource: url => ipcRenderer.invoke('open-source', url),
+  windowMode: () => ipcRenderer.invoke('window-mode-get'), setOverlay: enabled => ipcRenderer.invoke('window-mode-set', enabled),
+  hideOverlayControls: () => ipcRenderer.invoke('window-controls-hide'), windowAction: action => ipcRenderer.invoke('window-action', action),
+  showOverlayControls: () => ipcRenderer.invoke('window-controls-show'),
+  openController: () => ipcRenderer.invoke('controller-open'), controllerSnapshot: () => ipcRenderer.invoke('controller-snapshot'),
+  controllerCommand: request => ipcRenderer.invoke('controller-command', request),
+  onControllerState: callback => { const listener = (_event, packet) => callback(packet); ipcRenderer.on('controller-state', listener); return () => ipcRenderer.removeListener('controller-state', listener); },
+  onControllerCommand: callback => { const listener = (_event, request) => callback(request); ipcRenderer.on('controller-command', listener); return () => ipcRenderer.removeListener('controller-command', listener); },
+  resizeStart: (edge, point) => ipcRenderer.send('window-resize-start', edge, point), resizeMove: point => ipcRenderer.send('window-resize-move', point), resizeEnd: () => ipcRenderer.send('window-resize-end'),
+  onWindowMode: callback => { const listener = (_event, state) => callback(state); ipcRenderer.on('window-mode', listener); return () => ipcRenderer.removeListener('window-mode', listener); },
+  addDancer: () => ipcRenderer.invoke('duet-add'), removeDancer: () => ipcRenderer.invoke('duet-remove'),
+  duetSnapshot: () => ipcRenderer.invoke('duet-snapshot'),
+  staggerEffects: enabled => ipcRenderer.invoke('duet-stagger', enabled),
+  publishDuet: packet => ipcRenderer.send('duet-publish', packet), toggleDuetPlay: () => ipcRenderer.send('duet-toggle-play'),
+  onDuetState: callback => { const listener = (_event, packet) => callback(packet); ipcRenderer.on('duet-state', listener); return () => ipcRenderer.removeListener('duet-state', listener); },
+  onDuetPlay: callback => { const listener = () => callback(); ipcRenderer.on('duet-toggle-play', listener); return () => ipcRenderer.removeListener('duet-toggle-play', listener); },
+});

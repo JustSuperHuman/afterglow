@@ -1,0 +1,58 @@
+# Dependencies, build output, recordings, and verification captures.
+node_modules/
+/dist/
+/release/
+/artifacts/
+.cache/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.log
+
+# Local media is opt-in. Keep one small performer, one demo, and the shared
+# choreography needed to animate every supported model on a fresh clone.
+/assets/*
+!/assets/README.md
+!/assets/public/
+/assets/public/*
+!/assets/public/models/
+/assets/public/models/*
+!/assets/public/models/chibi-dance.glb
+!/assets/public/models/thumbs/
+/assets/public/models/thumbs/*
+!/assets/public/models/thumbs/chibi-idle.jpg
+!/assets/public/audio/
+/assets/public/audio/*
+!/assets/public/audio/0ociyIXY5cA.m4a
+!/assets/public/motions/
+/assets/public/motions/*
+!/assets/public/motions/library.json.gz
+!/assets/public/motions/sources.json
+
+# Old layouts, downloads, and DCC temporary files.
+/public/
+/reference/
+/MP3s/
+__pycache__/
+*.py[cod]
+*.blend1
+*.blend2
+*.tmp
+*.bak
+
+# Local credentials and machine-specific settings.
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+.npmrc
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json

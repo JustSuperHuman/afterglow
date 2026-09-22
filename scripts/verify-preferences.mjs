@@ -1,0 +1,55 @@
+import { _electron as electron } from 'playwright';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+const profile=await mkdtemp(path.join(tmpdir(),'afterglow-persistence-'));
+const env={...process.env,AFTERGLOW_VERIFY_PROFILE:profile};delete env.ELECTRON_RUN_AS_NODE;delete env.AFTERGLOW_DEV_URL;
+let app;const errors=[],checks=[];
+async function launch(){app=await electron.launch({args:['.','--verify'],env,timeout:60000});const page=await app.firstWindow();page.on('pageerror',e=>errors.push(e.message));await page.waitForFunction(()=>window.__afterglow?.stage?.model,null,{timeout:60000});await page.evaluate(()=>window.__afterglow.stage.ready);return page;}
+const controlValues={'intensity':'43','bloom':'112','effects':'27','environment':'5','color-mode':'beat','color-pace':'1','camera':'locked','quality':'balanced','lookahead':'16','dance-pace':'half','dance-style':'street','fluidity':'61','complexity':'37','joint-sync':'21','volume':'39','demo-track':'tNHXDNaNqsU'};
+const getState=page=>page.evaluate(()=>{const s=window.__afterglow.stage;return {character:s.characterId,settings:s.settings,volume:document.querySelector('#volume').value,loop:document.querySelector('#loop').getAttribute('aria-pressed'),demo:document.querySelector('#demo-track').value,overlay:document.querySelector('#overlay-content').value,trails:s.overlayHandTrails,tab:document.querySelector('.director-tabs [aria-selected=true]').textContent};});
+try {
+ let primary=await launch();assert.equal(await primary.evaluate(()=>window.__afterglow.stage.characterId),'spider-man-bnd');checks.push('Clean profile starts with Spider-Man');
+ // Change every persistent studio control through its real DOM handlers.
+ await primary.evaluate(values=>{for(const [id,value] of Object.entries(values)){const e=document.getElementById(id);if(e.tagName==='SELECT'&&!Array.from(e.options).some(o=>o.value===value)){values[id]=e.options[e.options.length-1].value;}e.value=values[id];e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'));}for(const e of document.querySelectorAll('[data-layer],#reduce-motion')){e.checked=e.id==='reduce-motion'||e.dataset.layer==='dancer';e.dispatchEvent(new Event('change'));}document.querySelectorAll('[data-palette]')[4].click();document.querySelector('#loop').click();document.querySelector('#director-tab-3').click();},controlValues);
+ await primary.locator('#cast-open').click();await primary.locator('[data-character="mario"]').click();await primary.waitForFunction(()=>window.__afterglow.stage.characterId==='mario'&&document.querySelector('#character-feedback').textContent.includes('ready')===false&&document.querySelector('#character-feedback').textContent.includes('is on stage'));await primary.locator('#dialog-close').click();
+ await primary.locator('#audio-file').setInputFiles('artifacts/import-test.mp3');await primary.waitForFunction(()=>window.__afterglow.getAnalysis(),null,{timeout:60000});
+ await primary.locator('#bpm').fill('133');await primary.locator('#offset').fill('0.12');await primary.locator('#apply-timing').click();
+ await primary.locator('#fullscreen').click();
+ await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setBounds({x:70,y:60,width:1200,height:850}));
+ await primary.evaluate(()=>window.desktop.setOverlay(true));
+ const newSecond=app.waitForEvent('window');await primary.evaluate(()=>window.desktop.addDancer());const second=await newSecond;second.on('pageerror',e=>errors.push(e.message));await second.waitForFunction(()=>window.__afterglow?.stage?.model,null,{timeout:60000});
+ await second.locator('#overlay-character').selectOption('hornet');await second.waitForFunction(()=>window.__afterglow.stage.characterId==='hornet');
+ for(const [page,mode] of [[primary,'soft'],[second,'performer']])await page.evaluate(mode=>{const e=document.querySelector('#overlay-content');e.value=mode;e.dispatchEvent(new Event('change'));const t=document.querySelector('#overlay-hand-trails');t.checked=false;t.dispatchEvent(new Event('change'));},mode);
+ await primary.evaluate(async()=>{await window.desktop.staggerEffects(true);window.desktop.resizeStart('se',{x:0,y:0});window.desktop.resizeMove({x:35,y:25});window.desktop.resizeEnd();});
+ await second.evaluate(()=>{window.desktop.resizeStart('se',{x:0,y:0});window.desktop.resizeMove({x:-35,y:45});window.desktop.resizeEnd();});
+ const expectedSecondMode=await second.evaluate(()=>window.desktop.windowMode());
+ const controllerOpened=app.waitForEvent('window');await primary.evaluate(()=>window.desktop.openController());const controller=await controllerOpened;await controller.waitForLoadState();await controller.evaluate(()=>window.desktop.controllerCommand({action:'volume',value:24}));await primary.waitForFunction(()=>document.querySelector('#volume').value==='24');
+ await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('controls=1')).setBounds({x:100,y:100,width:510,height:410}));
+ const expected=await getState(primary),expectedMode=await primary.evaluate(()=>window.desktop.windowMode());
+ await primary.evaluate(()=>window.desktop.hideOverlayControls());
+ await app.close();app=undefined;
+ const native=JSON.parse(await readFile(path.join(profile,'preferences-v1.json'),'utf8'));assert.equal(native.windows.enabled,true);assert.equal(native.windows.second,true);assert.equal(native.windows.controls,false);assert.equal(native.controller.open,true);
+ primary=await launch();await primary.waitForFunction(()=>window.__afterglow.stage.characterId==='mario');
+ assert.deepEqual(await getState(primary),expected);
+ assert.ok(Math.abs(await primary.evaluate(()=>window.__afterglow.audio.gain.gain.value)-.24)<.001);
+ const restoredMode=await primary.evaluate(()=>window.desktop.windowMode());assert.equal(restoredMode.enabled,true);assert.equal(restoredMode.controls,false);assert.equal(restoredMode.second,true);assert.equal(restoredMode.staggerEffects,true);assert.deepEqual(restoredMode.frame,expectedMode.frame);
+ await primary.evaluate(()=>window.desktop.showOverlayControls());
+ const restoredSecond=app.windows().find(p=>p.url().includes('dancer=2'));assert.ok(restoredSecond);await restoredSecond.waitForFunction(()=>window.__afterglow?.stage?.model&&window.__afterglow.stage.characterId==='hornet',null,{timeout:60000});
+ assert.deepEqual((await restoredSecond.evaluate(()=>window.desktop.windowMode())).frame,expectedSecondMode.frame);
+ assert.deepEqual(await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('controls=1')).getBounds()),{x:100,y:100,width:510,height:410});
+ assert.equal(await restoredSecond.locator('#overlay-content').inputValue(),'performer');assert.equal(await restoredSecond.locator('#overlay-hand-trails').isChecked(),false);
+ checks.push('All studio controls, runtime settings, character choices, controller volume, loop, demo, tabs, independent overlay presets, clean mode, stagger and frame bounds survive a full app restart');
+ await primary.evaluate(()=>window.desktop.setOverlay(false));
+ assert.deepEqual(await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>!/[?]/.test(w.webContents.getURL())).getBounds()),{x:70,y:60,width:1200,height:850});
+ assert.ok(await primary.locator('#stage-shell').evaluate(e=>e.classList.contains('immersive')));
+ await primary.locator('#exit-immersive').click();
+ const bytes=await readFile('artifacts/import-test.mp3');await primary.locator('#audio-file').setInputFiles({name:'renamed-track.mp3',mimeType:'audio/mpeg',buffer:bytes});await primary.waitForFunction(()=>window.__afterglow.getAnalysis(),null,{timeout:60000});
+ assert.equal(await primary.evaluate(()=>window.__afterglow.getAnalysis().bpm),133);assert.equal(await primary.evaluate(()=>window.__afterglow.getAnalysis().offset),.12);
+ checks.push('Manual beat grid restores by audio content even after renaming; studio bounds restore after leaving overlay');
+ await primary.evaluate(()=>{localStorage.setItem('afterglow.preferences.v1.studio.quality','"invalid"');localStorage.setItem('afterglow.preferences.v1.studio.intensity','"99999"');localStorage.setItem('afterglow.preferences.v1.character','"missing"');localStorage.setItem('afterglow.preferences.v1.palette','broken-json');});
+ await primary.reload();await primary.waitForFunction(()=>window.__afterglow?.stage?.model,null,{timeout:60000});assert.equal(await primary.evaluate(()=>window.__afterglow.stage.characterId),'spider-man-bnd');assert.equal(await primary.evaluate(()=>window.__afterglow.stage.settings.quality),'ultra');assert.equal(await primary.evaluate(()=>window.__afterglow.stage.settings.intensity),.75);
+ checks.push('Immersive preference restores on returning to Studio; malformed, out-of-range and removed-model preferences fall back safely');
+ assert.deepEqual(errors,[]);await writeFile('artifacts/preferences-verification.json',JSON.stringify({checks,errors,expected,native},null,2));console.log(JSON.stringify({checks,errors},null,2));
+} finally {if(app)await app.close();}
