@@ -1,27 +1,25 @@
 import { _electron as electron } from 'playwright';
+import { control, dancerWindow, loadSong, setView } from './app-windows.mjs';
 import { writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
 const app = await electron.launch({ args: ['.', '--verify'], env });
 const errors = [], checks = [];
 try {
-  const page = await app.firstWindow();
+  const page = await dancerWindow(app);
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.waitForFunction(() => window.__afterglow?.stage?.model, null, { timeout: 60000 });
-  await page.evaluate(() => window.__afterglow.stage.ready);
-  const studioBounds = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
-  await page.locator('#window-maximize').click();
-  const expanded = await app.evaluate(({ BrowserWindow, screen }) => { const w = BrowserWindow.getAllWindows()[0]; return { actual: w.getBounds(), expected: screen.getDisplayMatching(w.getBounds()).workArea }; });
-  assert.deepEqual(expanded.actual, expanded.expected);
-  await page.locator('#window-maximize').click();
-  assert.deepEqual(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds()), studioBounds);
-  await page.locator('#window-minimize').click();
-  assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isMinimized()), true);
-  await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; w.restore(); w.focus(); });
-  checks.push('Frameless studio caption maximizes, restores and minimizes the window');
-  await page.locator('#demo-track').selectOption('tNHXDNaNqsU'); await page.locator('#demo').click();
-  await page.waitForFunction(() => window.__afterglow.getAnalysis());
+  await app.evaluate(({ BrowserWindow }) => { globalThis.dancer = BrowserWindow.getAllWindows().find(w => !/controls=1|about:blank/.test(w.webContents.getURL())); });
+  const bounds = () => app.evaluate(() => dancer.getBounds()), stageBounds = await bounds();
+  await page.evaluate(() => window.desktop.windowAction('fullscreen')); await page.waitForFunction(() => document.documentElement.classList.contains('stage-full'));
+  assert.deepEqual(await bounds(), await app.evaluate(({ screen }) => screen.getDisplayMatching(dancer.getBounds()).bounds));
+  await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.documentElement.classList.contains('stage-full'));
+  assert.deepEqual(await bounds(), stageBounds);
+  await page.locator('[data-window=minimize]').click({ force: true });
+  assert.equal(await app.evaluate(() => dancer.isMinimized()), true);
+  await app.evaluate(() => { dancer.restore(); dancer.focus(); });
+  checks.push('The stage fills its display, returns to its own size with Escape, and minimizes');
+  await loadSong(page, 'tNHXDNaNqsU');
   await page.evaluate(() => window.__afterglow.audio.seek(40));
   // Retain the registered callback so the automated test can exercise recovery
   // without sending system-wide keys into an unrelated foreground application.
@@ -32,20 +30,19 @@ try {
       return register(key, callback);
     };
   });
-  const original = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
-  await page.locator('#play').click();
-  await page.locator('#overlay-open').click();
-  await page.waitForFunction(() => window.__afterglow.stage.overlayMode);
+  const original = await bounds();
+  await control(page, '#play').click();
+  await setView(page, 'desktop');
   const mode = await page.evaluate(() => window.desktop.windowMode()); assert.ok(mode.enabled);
-  const native = await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; return { top: w.isAlwaysOnTop(), background: w.getBackgroundColor(), bounds: w.getBounds(), shadow: w.hasShadow() }; });
-  assert.ok(native.top); assert.ok(['#000000', '#00000000'].includes(native.background)); assert.equal(native.shadow, false);
+  const native = await app.evaluate(() => { const w = dancer; return { top: w.isAlwaysOnTop(), background: w.getBackgroundColor(), bounds: w.getBounds(), shadow: w.hasShadow() }; });
+  assert.ok(native.top); assert.ok(['#000000', '#00000000'].includes(native.background), JSON.stringify(native)); assert.equal(native.shadow, false);
   await page.waitForFunction(() => window.__afterglow.audio.time > 41);
-  await page.locator('#overlay-play').click();
+  await control(page, '#play').click();
   const time = await page.evaluate(() => window.__afterglow.audio.time);
   checks.push('Same song keeps playing when entering transparent always-on-top mode');
   // Exercise the actual corner pointer handlers and native setBounds bridge.
-  const handle = await page.locator('.resize-se').boundingBox();
-  await page.mouse.move(handle.x + 4, handle.y + 4); await page.mouse.down();
+  const handle = await page.locator('.edge-se').boundingBox();
+  await page.mouse.move(handle.x + 11, handle.y + 11); await page.mouse.down();
   // Shrink inward so this also works when the overlay begins near a screen edge.
   await page.mouse.move(handle.x - 86, handle.y - 56); await page.mouse.up();
   const resized = (await page.evaluate(() => window.desktop.windowMode())).frame;
@@ -63,23 +60,26 @@ try {
   });
   assert.ok(pixels.clear > pixels.total * .1, JSON.stringify(pixels)); assert.ok(pixels.solid > 100, JSON.stringify(pixels)); assert.ok(pixels.soft > 1000); assert.equal(pixels.glError, 0);
   checks.push('GPU output has transparent empty pixels, solid performer pixels and translucent glow');
-  await page.locator('#overlay-content').selectOption('performer');
+  await control(page, '#overlay-content').selectOption('performer');
   await page.waitForFunction(() => !window.__afterglow.stage.portal.visible);
-  await page.locator('#overlay-clean').click();
+  await control(page, '#lock-dancer').check();
+  await page.waitForFunction(() => document.documentElement.classList.contains('dancer-locked'));
   const clean = await page.evaluate(() => window.desktop.windowMode()); assert.ok(clean.clickThrough); assert.equal(clean.controls, false);
-  assert.equal(await page.locator('#overlay-toolbar').isVisible(), false); assert.equal(await page.locator('.topbar').isVisible(), false);
+  assert.equal(await page.locator('#dancer-frame').isVisible(), false); assert.equal(await page.locator('.stage-caption').isVisible(), false);
   await page.screenshot({ path: 'artifacts/overlay-clean.png', omitBackground: true });
   // Native capture inspects the final window surface, not just CSS / canvas.
-  const surface = await app.evaluate(async ({ BrowserWindow }) => {
-    const image = await BrowserWindow.getAllWindows()[0].capturePage(), bytes = image.getBitmap(); let clear = 0, solid = 0;
+  const surface = await app.evaluate(async () => {
+    const image = await dancer.capturePage(), bytes = image.getBitmap(); let clear = 0, solid = 0;
     for (let i = 3; i < bytes.length; i += 4) { if (bytes[i] === 0) clear++; if (bytes[i] > 240) solid++; }
     return { clear, solid, total: bytes.length / 4, png: image.toPNG().toString('base64') };
   });
   await writeFile('artifacts/overlay-native.png', Buffer.from(surface.png, 'base64')); delete surface.png;
   assert.ok(surface.clear > surface.total * .5, JSON.stringify(surface)); assert.ok(surface.solid > 1000);
-  checks.push('Clean capture hides all UI, enables click-through, and the native window retains alpha');
-  const desktopComposite = await app.evaluate(async ({ BrowserWindow, desktopCapturer, screen }) => {
-    const overlay = BrowserWindow.getAllWindows()[0], bounds = overlay.getBounds(), display = screen.getDisplayMatching(bounds);
+  checks.push('Locked, the dancer has no frame, clicks pass through, and the native window retains alpha');
+  // Needs windows that can be seen: AFTERGLOW_HIDDEN=1 leaves the screen capture out.
+  const hidden = process.env.AFTERGLOW_HIDDEN === '1';
+  const desktopComposite = hidden ? undefined : await app.evaluate(async ({ BrowserWindow, desktopCapturer, screen }) => {
+    const overlay = dancer, bounds = overlay.getBounds(), display = screen.getDisplayMatching(bounds);
     const underlay = new BrowserWindow({ ...bounds, frame: false, backgroundColor: '#208060', show: false, webPreferences: { sandbox: true } });
     try {
       await underlay.loadURL('data:text/html,<html style="background:%23208060"><body></body></html>'); underlay.showInactive(); overlay.showInactive();
@@ -93,24 +93,24 @@ try {
       return { background, total: pixels.length / 4, png: image.toPNG().toString('base64') };
     } finally { underlay.destroy(); }
   });
-  await writeFile('artifacts/overlay-desktop-composite.png', Buffer.from(desktopComposite.png, 'base64')); delete desktopComposite.png;
-  assert.ok(desktopComposite.background > desktopComposite.total * .5, JSON.stringify(desktopComposite));
-  assert.ok(desktopComposite.background < desktopComposite.total - 1000, 'Desktop capture omitted the performer');
-  checks.push('Desktop screen capture shows the dancer over a separate application background');
+  if (hidden) console.log('Screen capture skipped: windows are hidden');
+  else {
+    await writeFile('artifacts/overlay-desktop-composite.png', Buffer.from(desktopComposite.png, 'base64')); delete desktopComposite.png;
+    assert.ok(desktopComposite.background > desktopComposite.total * .5, JSON.stringify(desktopComposite));
+    assert.ok(desktopComposite.background < desktopComposite.total - 1000, 'Desktop capture omitted the performer');
+    checks.push('Desktop screen capture shows the dancer over a separate application background');
+  }
   await app.evaluate(() => globalThis.overlayRecovery());
-  await page.waitForFunction(() => !document.documentElement.classList.contains('overlay-clean'));
+  await page.waitForFunction(() => !document.documentElement.classList.contains('dancer-locked'));
   assert.equal((await page.evaluate(() => window.desktop.windowMode())).clickThrough, false);
-  await page.locator('#overlay-content').selectOption('scene');
+  await control(page, '#overlay-content').selectOption('scene');
   await page.screenshot({ path: 'artifacts/overlay-controls.png', omitBackground: true });
-  await page.locator('#overlay-studio').click();
-  await page.waitForFunction(() => !window.__afterglow.stage.overlayMode);
-  const restored = await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; return { top: w.isAlwaysOnTop(), bounds: w.getBounds() }; });
+  await setView(page, 'stage');
+  const restored = await app.evaluate(() => { const w = dancer; return { top: w.isAlwaysOnTop(), bounds: w.getBounds() }; });
   assert.equal(restored.top, false); assert.deepEqual(restored.bounds, original);
   assert.equal(await page.evaluate(() => window.__afterglow.audio.time), time);
-  checks.push('Registered recovery callback restores controls; studio restores bounds, playback position and normal stacking');
-  await page.locator('#overlay-open').click(); await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !window.__afterglow.stage.overlayMode);
-  checks.push('Escape returns to the studio'); assert.deepEqual(errors, []);
+  checks.push('The shortcut unlocks the dancer; the stage restores bounds, playback position and normal stacking');
+  assert.deepEqual(errors, []);
   await writeFile('artifacts/overlay-verification.json', JSON.stringify({ checks, native, resized, pixels, surface, desktopComposite, restored, errors }, null, 2));
   console.log(JSON.stringify({ checks, native, resized, pixels, surface, desktopComposite, errors }));
 } finally { await app.close(); }

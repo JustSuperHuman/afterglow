@@ -3,7 +3,7 @@ import { readPreference, savePreference } from './preferences';
 export function setupDirectorTabs() {
   const container = document.querySelector<HTMLElement>('.director-content')!;
   const panels = Array.from(container.querySelectorAll<HTMLElement>(':scope > .control-section'));
-  const labels = ['Look', 'Motion', 'Layers', 'Output'];
+  const labels = ['Look', 'Motion', 'Layers', 'Effects', 'Output'];
   const nav = document.createElement('div');
   nav.className = 'director-tabs'; nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', 'Creative controls');
   nav.innerHTML = labels.map((label, index) => `<button id="director-tab-${index}" role="tab" aria-controls="director-panel-${index}" data-panel="${index}">${label}</button>`).join('');

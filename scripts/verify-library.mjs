@@ -1,123 +1,94 @@
-import { _electron as electron } from 'playwright';
+// The settings window: every page, the dancer gallery, real clicks, and every size it can take.
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { findWindow, loadSong, openApp, openSettings } from './app-windows.mjs';
 
-await mkdir('artifacts', { recursive: true });
-const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
-const app = await electron.launch({ args: ['.', '--verify'], env, timeout: 60000 });
-const errors = [], checks = [];
+await mkdir('artifacts/settings', { recursive: true });
+const errors = [], checks = [], { app, page } = await openApp({ errors });
 try {
-  const page = await app.firstWindow();
-  page.on('pageerror', error => errors.push(error.message));
-  await page.waitForFunction(() => window.__afterglow?.stage?.model, null, { timeout: 60000 });
-  await page.evaluate(() => window.__afterglow.stage.ready);
   await page.evaluate(() => localStorage.removeItem('afterglow.cast.favorites'));
-  await page.screenshot({ path: 'artifacts/studio-redesign.png', fullPage: true });
-  assert.equal(await page.locator('.control-section:visible').count(), 1);
-  await page.getByRole('tab', { name: 'Motion', exact: true }).click();
-  assert.ok(await page.locator('#dance-style').isVisible());
-  await page.getByRole('tab', { name: 'Motion', exact: true }).press('ArrowRight');
-  assert.ok(await page.locator('[data-layer="dancer"]').isVisible());
-  await page.getByRole('tab', { name: 'Layers', exact: true }).press('End');
-  assert.ok(await page.locator('#quality').isVisible());
-  await page.getByRole('tab', { name: 'Output', exact: true }).press('Home');
-  checks.push('Inspector tabs work by mouse and keyboard; only the active controls are exposed');
-
-  await page.locator('#cast-open').click();
-  await page.getByRole('tab', { name: /Ready to dance/ }).click();
-  assert.equal(await page.locator('[data-character]').count(), 20);
-  await page.screenshot({ path: 'artifacts/library-installed.png' });
-  await page.locator('#cast-search').fill('Resident Evil');
-  assert.equal(await page.locator('[data-character]').count(), 2);
-  await page.locator('#cast-search').fill('not-a-character-729');
-  assert.ok(await page.getByText('No characters found', { exact: true }).isVisible());
-  await page.locator('#cast-reset').click();
-  assert.equal(await page.locator('[data-character]').count(), 20);
-  await page.locator('[data-favorite="debbie"]').click();
-  assert.equal(await page.locator('[data-favorite="debbie"]').getAttribute('aria-pressed'), 'true');
-  await page.locator('#cast-favorites').click();
-  assert.equal(await page.locator('[data-character]').count(), 1);
-  await page.locator('#cast-favorites').click();
-  await page.locator('#cast-sort').selectOption('name');
-  assert.equal(await page.locator('[data-character]').first().getAttribute('data-character'), 'aj');
-  checks.push('Search covers franchises, empty state clears filters, favorites filter and alphabetical sort work');
-
-  // Load an actual local audio fixture so selection can be checked against a live clock.
-  await page.locator('#dialog-close').click();
-  await page.locator('#audio-file').setInputFiles('artifacts/import-test.mp3');
-  await page.waitForFunction(() => !!window.__afterglow.getAnalysis(), null, { timeout: 30000 });
-  await page.evaluate(() => window.__afterglow.audio.seek(3));
-  await page.locator('#stage-cast').click();
-  await page.locator('[data-character="aj"]').click();
-  await page.waitForFunction(() => window.__afterglow.stage.characterId === 'aj', null, { timeout: 60000 });
-  assert.equal(await page.evaluate(() => window.__afterglow.audio.time), 3);
-  await page.waitForFunction(() => !document.querySelector('[data-character="aj"]').disabled);
-  assert.match(await page.locator('#character-feedback').textContent(), /AJ is on stage/);
-  assert.equal(await page.locator('#performer-name').textContent(), 'AJ');
-  checks.push('Switching the installed performer loads its real rig and preserves the track position');
-
-  // A failed load must give useful feedback and preserve the working performer.
-  await page.evaluate(() => { const stage = window.__afterglow.stage; window.originalLoadCharacter = stage.loadCharacter; stage.loadCharacter = async () => { throw new Error('Test model unavailable. Please retry.'); }; });
-  await page.locator('[data-character="amy"]').click();
-  await page.waitForFunction(() => document.querySelector('#character-feedback').textContent.includes('Test model unavailable'));
-  assert.equal(await page.evaluate(() => window.__afterglow.stage.characterId), 'aj');
-  await page.evaluate(() => { window.__afterglow.stage.loadCharacter = window.originalLoadCharacter; delete window.originalLoadCharacter; });
-  checks.push('Model-load failure is visible and keeps the existing performer');
-
-  await page.evaluate(() => { const stage = window.__afterglow.stage; window.originalLoadCharacter = stage.loadCharacter; stage.loadCharacter = () => new Promise(resolve => { window.finishLibraryLoad = () => resolve(false); }); });
-  await page.locator('[data-character="amy"]').click();
-  await page.locator('#dialog-close').click();
-  await page.locator('#cast-open').click();
-  await page.getByRole('tab', { name: /Franchise finds/ }).click();
-  await page.evaluate(async () => { window.finishLibraryLoad(); await new Promise(resolve => setTimeout(resolve, 0)); window.__afterglow.stage.loadCharacter = window.originalLoadCharacter; delete window.originalLoadCharacter; delete window.finishLibraryLoad; });
-  assert.equal(await page.getByRole('tab', { name: /Franchise finds/ }).getAttribute('aria-selected'), 'true');
-  assert.equal(await page.locator('[data-inspect]').count(), 1);
-  checks.push('A late character response cannot overwrite a reopened library');
-
-  await page.getByRole('tab', { name: /Franchise finds/ }).click();
-  assert.equal(await page.locator('[data-inspect]').count(), 1);
-  assert.equal(await page.locator('[data-character]').count(), 0);
-  await page.locator('[data-inspect="discover-spider-man"]').click();
-  assert.match(await page.locator('#cast-detail').textContent(), /Creator rig · not installed/);
-  assert.equal(await page.locator('[data-use]').count(), 0);
-  await page.screenshot({ path: 'artifacts/library-franchises.png' });
-  const missingImages = await page.locator('#dialog img').evaluateAll(images => images.filter(img => img.complete && !img.naturalWidth).map(img => img.src));
-  assert.deepEqual(missingImages, []);
-  // Exercise the desktop handler while replacing only external browser launch.
-  await app.evaluate(({ shell }) => { globalThis.libraryOpened = []; shell.openExternal = async url => { globalThis.libraryOpened.push(url); }; });
-  await page.locator('#cast-detail [data-source]').click();
-  assert.deepEqual(await app.evaluate(() => globalThis.libraryOpened), ['https://lowresjpg.gumroad.com/l/sm2004']);
-  const blocked = await page.evaluate(async () => { try { await window.desktop.openSource('https://lowresjpg.gumroad.com.evil.invalid/l/sm2004'); return false; } catch { return true; } });
-  assert.ok(blocked);
-  assert.equal(await page.evaluate(() => window.__afterglow.stage.characterId), 'aj');
-  checks.push('The remaining paid source renders, cannot be played prematurely, and creator links pass the desktop allowlist');
-  await page.getByRole('tab', { name: /Franchise finds/ }).press('ArrowRight');
-  assert.equal(await page.locator('[data-inspect]').count(), 3);
-  checks.push('Existing unfinished selections remain available on their own shelf');
-
-  await page.locator('#dialog-close').click();
-  await page.reload();
-  await page.waitForFunction(() => window.__afterglow?.stage?.model, null, { timeout: 60000 });
-  await page.locator('#cast-open').click();
-  await page.getByRole('tab', { name: /Ready to dance/ }).click();
-  assert.equal(await page.locator('#cast-sort').inputValue(), 'name');
-  assert.equal(await page.locator('[data-favorite="debbie"]').getAttribute('aria-pressed'), 'true');
-  checks.push('Library sort and favorites persist across page reload');
-  await page.locator('#dialog-close').click();
-
-  for (const [width, height] of [[1280, 800], [900, 900], [390, 844]]) {
-    await page.setViewportSize({ width, height });
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${width}px studio overflow`);
-    await page.screenshot({ path: `artifacts/studio-${width}.png`, fullPage: true });
-    await page.locator('#cast-open').click();
-    await page.getByRole('tab', { name: /Franchise finds/ }).click();
-    await page.locator('[data-inspect="discover-spider-man"]').click();
-    assert.ok(await page.locator('#dialog').evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth + 1), `${width}px dialog overflow`);
-    await page.screenshot({ path: `artifacts/library-${width}.png` });
-    await page.locator('#dialog-close').click();
+  let settings = await openSettings(app, page, 'music'); settings.on('pageerror', error => errors.push(error.message));
+  const panes = await settings.locator('.side-list [data-pane]').evaluateAll(tabs => tabs.map(tab => tab.dataset.pane));
+  assert.equal(panes.length, 8);
+  await settings.locator('#tab-music').focus();
+  for (const [i, pane] of panes.entries()) {
+    assert.equal(await settings.locator('.pane:visible').count(), 1); assert.ok(await settings.locator(`#pane-${pane}`).isVisible());
+    assert.equal(await settings.locator(`#tab-${pane}`).getAttribute('aria-selected'), 'true'); assert.equal(await settings.evaluate(() => document.activeElement.id), `tab-${pane}`);
+    if (i < panes.length - 1) await settings.keyboard.press('ArrowDown');
   }
-  checks.push('Studio and library fit 1280px, 900px and 390px viewports without horizontal overflow');
-  assert.deepEqual(errors, []);
-  await writeFile('artifacts/library-verification.json', JSON.stringify({ checks, errors }, null, 2));
-  console.log(JSON.stringify({ checks, errors }, null, 2));
+  await settings.keyboard.press('Home'); assert.ok(await settings.locator('#pane-music').isVisible());
+  const unnamed = await settings.evaluate(() => [...document.querySelectorAll('button,input,select')].filter(el => !(el.getAttribute('aria-label') || el.labels?.length || el.getAttribute('aria-labelledby') || el.title || el.textContent.trim())).map(el => el.outerHTML.slice(0, 120)));
+  assert.deepEqual(unnamed, []);
+  checks.push('Eight pages open one at a time by mouse and by arrow keys, and every control has a name');
+
+  await settings.locator('#tab-dancer').click(); await settings.locator('#shelf-installed').click();
+  const installed = await settings.locator('[data-character]').count(); assert.ok(installed > 0);
+  await settings.locator('#cast-search').fill('Robin'); assert.equal(await settings.locator('[data-character]').count(), 1);
+  assert.ok(await settings.locator('[data-character="robin-teen-titans"] img').evaluate(image => image.decode().then(() => image.naturalWidth > 0)));
+  await settings.locator('[data-character="robin-teen-titans"]').click(); await page.waitForFunction(() => window.__afterglow.stage.characterId === 'robin-teen-titans', null, { timeout: 60000 });
+  await settings.waitForFunction(() => document.querySelector('#performer-name').textContent === 'Robin');
+  await settings.locator('#cast-search').fill('Resident Evil'); assert.equal(await settings.locator('[data-character]').count(), 2);
+  await settings.locator('#cast-search').fill('not-a-character-729'); assert.equal(await settings.locator('[data-character]').count(), 0);
+  await settings.locator('#cast-reset').click(); assert.equal(await settings.locator('[data-character]').count(), installed);
+  await settings.locator('.cast-card:has([data-character="debbie"])').hover(); await settings.locator('[data-favorite="debbie"]').click();
+  assert.equal(await settings.locator('[data-favorite="debbie"]').getAttribute('aria-pressed'), 'true');
+  await settings.locator('#cast-favorites').click(); assert.equal(await settings.locator('[data-character]').count(), 1); await settings.locator('#cast-favorites').click();
+  checks.push('Search covers names and franchises, an empty result clears in one click, and favorites filter');
+
+  // Changing dancer never touches the song.
+  await loadSong(page); await page.evaluate(() => window.__afterglow.audio.seek(3));
+  await settings.locator('[data-character="aj"]').click(); await page.waitForFunction(() => window.__afterglow.stage.characterId === 'aj', null, { timeout: 60000 });
+  assert.equal(await page.evaluate(() => window.__afterglow.audio.time), 3);
+  await settings.waitForFunction(() => document.querySelector('.cast-card[data-on] [data-character]')?.dataset.character === 'aj' && !document.querySelector('[data-character="aj"]').disabled);
+  await page.evaluate(() => { const stage = window.__afterglow.stage; window.originalLoad = stage.loadCharacter; stage.loadCharacter = async () => { throw new Error('Test model unavailable.'); }; });
+  await settings.locator('[data-character="robin-teen-titans"]').click(); await settings.waitForFunction(() => document.querySelector('#character-feedback').textContent.includes('Test model unavailable'));
+  assert.equal(await page.evaluate(() => window.__afterglow.stage.characterId), 'aj');
+  await page.evaluate(() => { const stage = window.__afterglow.stage; stage.loadCharacter = () => new Promise(resolve => { window.finishLoad = () => resolve(false); }); });
+  await settings.locator('[data-character="robin-teen-titans"]').click(); await settings.locator('#shelf-discover').click();
+  await page.evaluate(async () => { window.finishLoad(); await new Promise(resolve => setTimeout(resolve, 0)); window.__afterglow.stage.loadCharacter = window.originalLoad; });
+  assert.equal(await settings.locator('#shelf-discover').getAttribute('aria-selected'), 'true');
+  checks.push('A new dancer keeps the song position; a failed or late load says so and keeps the dancer who works');
+
+  await settings.locator('[data-inspect="discover-spider-man"]').click(); assert.equal(await settings.locator('[data-character]').count(), 0);
+  assert.deepEqual(await settings.locator('#cast img').evaluateAll(images => Promise.all(images.map(image => image.decode().then(() => '', () => image.src)))).then(list => list.filter(Boolean)), []);
+  await app.evaluate(({ shell }) => { globalThis.opened = []; shell.openExternal = async url => { globalThis.opened.push(url); }; });
+  await settings.locator('#cast-detail [data-source]').click(); await settings.waitForTimeout(100);
+  assert.deepEqual(await app.evaluate(() => globalThis.opened), ['https://lowresjpg.gumroad.com/l/sm2004']);
+  assert.ok(await page.evaluate(() => window.desktop.openSource('https://lowresjpg.gumroad.com.evil.invalid/l/sm2004').then(() => false, () => true)));
+  await settings.locator('#shelf-discover').press('ArrowRight'); assert.equal(await settings.locator('[data-inspect]').count(), 3);
+  checks.push('Dancers that still need work stay on their own shelves, and creator links pass the allowlist');
+
+  // Files are picked from this window, by a real click.
+  await settings.locator('#tab-music').click();
+  const chooser = Promise.any([page, settings].map(target => target.waitForEvent('filechooser', { timeout: 8000 })));
+  await settings.locator('#import').click(); const picked = await chooser; await picked.setFiles('artifacts/import-test.mp3');
+  await page.waitForFunction(() => window.__afterglow.getAnalysis()?.duration < 10 && window.__afterglow.audio.playing, null, { timeout: 60000 }); await page.evaluate(() => window.__afterglow.audio.pause());
+  checks.push('Add a song opens the file picker, and the song plays as soon as it is ready');
+
+  const native = visible => app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().find(w => w.getTitle() === 'Afterglow Settings'); return { visible: w?.isVisible(), bounds: w?.getBounds() }; });
+  await settings.locator('#tab-music').focus(); await settings.keyboard.press('Escape'); await settings.waitForTimeout(150); assert.equal((await native()).visible, false);
+  settings = await openSettings(app, page, 'look'); assert.equal((await native()).visible, true);
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(w => w.getTitle() === 'Afterglow Settings').close()); await page.waitForTimeout(150);
+  assert.equal((await native()).visible, false); assert.ok(await page.evaluate(() => window.__afterglow.stage.model.visible !== false));
+  settings = await openSettings(app, page, 'look'); await settings.locator('[data-palette="lagoon"]').click(); assert.equal(await page.evaluate(() => window.__afterglow.stage.settings.palette), 'lagoon');
+  checks.push('Escape and the close button only put settings away; reopening brings the same live controls back');
+
+  for (const [width, height] of [[720, 480], [880, 680], [1300, 900]]) {
+    await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows().find(w => w.getTitle() === 'Afterglow Settings').setSize(...size), [width, height]);
+    for (const pane of panes) {
+      await settings.locator(`#tab-${pane}`).click(); await settings.evaluate(() => { document.querySelectorAll('.pane:not([hidden]) details').forEach(d => { d.open = true; }); }); await settings.waitForTimeout(60);
+      const problems = await settings.evaluate(() => { const scroll = document.querySelector('.scroll'), box = scroll.getBoundingClientRect(); return { sideways: scroll.scrollWidth - scroll.clientWidth, page: document.documentElement.scrollWidth - innerWidth, outside: [...scroll.querySelectorAll('button,input,select,strong')].filter(el => { const r = el.getBoundingClientRect(); return r.width && !el.closest('.song-list,.waveform-wrap,.section-strip,.style-card') && (r.right > box.right + 1 || r.left < box.left - 1); }).map(el => el.id || el.textContent.slice(0, 30)) }; });
+      assert.deepEqual(problems, { sideways: 0, page: 0, outside: [] }, `${pane} at ${width}`);
+    }
+    await settings.locator('#tab-dance').click(); await settings.screenshot({ path: `artifacts/settings/dance-${width}.png` });
+  }
+  checks.push('Every page fits from the smallest window to a wide one, with everything unfolded');
+
+  // A reload of the dancer's window starts settings afresh and keeps what was chosen.
+  await page.reload(); await page.waitForFunction(() => window.__afterglow?.stage?.model, null, { timeout: 60000 });
+  settings = await openSettings(app, page, 'dancer'); await settings.locator('#shelf-installed').click();
+  assert.equal(await settings.locator('[data-favorite="debbie"]').getAttribute('aria-pressed'), 'true'); assert.equal(app.windows().filter(w => !w.isClosed()).length, 3);
+  checks.push('Favorites and choices survive a reload, with a single settings window');
+  await findWindow(app, 'controls'); assert.deepEqual(errors, []);
+  await writeFile('artifacts/settings/verification.json', JSON.stringify({ checks, errors }, null, 2)); console.log(JSON.stringify({ checks, errors }, null, 2));
 } finally { await app.close(); }

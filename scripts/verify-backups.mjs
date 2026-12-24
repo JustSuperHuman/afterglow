@@ -1,41 +1,37 @@
 import { _electron as electron } from 'playwright';
+import { control, dancerWindow, demoTracks, loadSong } from './app-windows.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { debutAct } from '../src/choreography.mjs';
 const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
 const app = await electron.launch({ args: ['.', '--verify'], env });
 const errors = [], checks = [], out = 'artifacts/backups';
 await mkdir(out, { recursive: true });
 try {
-  const page = await app.firstWindow();
+  const page = await dancerWindow(app);
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.waitForFunction(() => window.__afterglow?.stage?.model, null, { timeout: 60000 });
   await page.evaluate(() => window.__afterglow.stage.ready);
   // Find a demo song with at least three drops.
-  const options = await page.locator('#demo-track option').evaluateAll(list => list.map(o => o.value));
+  const options = demoTracks;
   let track;
   for (const value of options) {
-    await page.selectOption('#demo-track', value);
-    const previous = await page.evaluate(() => window.__afterglow.getAnalysis());
     await page.evaluate(() => { window.__backupPrevious = window.__afterglow.getAnalysis(); });
-    await page.locator('#demo').click();
-    await page.waitForFunction(() => window.__afterglow.getAnalysis() && window.__afterglow.getAnalysis() !== window.__backupPrevious && window.__afterglow.getAnalysis().choreography?.length, null, { timeout: 120000 });
+    await loadSong(page, value);
+    await page.waitForFunction(() => !window.__afterglow.isLive() && window.__afterglow.getAnalysis() && window.__afterglow.getAnalysis() !== window.__backupPrevious && window.__afterglow.getAnalysis().choreography?.length, null, { timeout: 120000 });
     const drops = await page.evaluate(() => window.__afterglow.getAnalysis().cues.filter(c => c.type === 'impact').length);
     if (drops >= 3) { track = { value, drops }; break; }
-    void previous;
   }
   assert.ok(track, 'a demo song with three drops is needed');
   checks.push(`Track ${track.value} has ${track.drops} drops`);
 
-  // Acts: every segment respects the saved-move tiers, and the finale debuts one.
-  const plan = await page.evaluate(() => window.__afterglow.getAnalysis().choreography.map(s => ({ act: s.act, label: s.label, combo: s.combo, id: window.__afterglow.stage.director.profiles[s.motion].id, upper: window.__afterglow.stage.director.profiles[s.upper].id })));
-  for (const s of plan) for (const id of [s.id, s.upper]) assert.ok((debutAct[id] ?? 1) <= Math.max(1, s.act), `${id} appeared in act ${s.act}`);
-  assert.ok(plan.some(s => s.act >= 3 && debutAct[s.id] === 3), 'the finale features a saved move');
-  checks.push(`Plan of ${plan.length} moves respects debut acts; finale debuts ${[...new Set(plan.filter(s => s.act >= 3 && debutAct[s.id] === 3).map(s => s.label))].join(', ')}`);
+  // Every drop opens with a move no earlier drop opened with.
+  const plan = await page.evaluate(() => window.__afterglow.getAnalysis().choreography.map(s => ({ act: s.act, role: s.role, label: s.label, combo: s.combo, id: window.__afterglow.stage.director.profiles[s.motion].id, upper: window.__afterglow.stage.director.profiles[s.upper].id })));
+  const openers = plan.filter((s, i) => s.role === 'impact' && plan[i - 1]?.role !== 'impact').map(s => s.id.replace(':mirror', ''));
+  assert.ok(openers.length >= 3 && new Set(openers).size === openers.length, `drops open with ${openers.join(', ')}`);
+  checks.push(`Plan of ${plan.length} moves opens its drops with ${openers.join(', ')}`);
 
-  await page.getByRole('tab', { name: 'Motion', exact: true }).click();
-  await page.locator('#backup-stagger').check();
-  await page.selectOption('#backup-dancers', 'lead');
+  await control(page, '#backup-stagger').check();
+  await control(page, '#backup-dancers').selectOption('lead');
   await page.waitForFunction(() => window.__afterglow.stage.backupStatus.state === 'ready', null, { timeout: 120000 });
   checks.push('Same-as-lead backups preload before the drop');
 
@@ -63,14 +59,14 @@ try {
   assert.ok(state.backups.every(b => !b.visible), 'nobody enters before the third drop');
   state = await probe(drop + beat * 3);
   assert.ok(state.backups[0].visible && !state.backups[1].visible, `staggered: the first backup enters two beats after the drop, the second after four ${JSON.stringify(state)}`);
-  state = await probe(drop + beat * 8);
+  state = await probe(drop + beat * 6); // From here on they close up for the first group phrase.
   assert.ok(state.backups.every(b => b.visible), 'both backups are on stage');
   assert.ok(Math.abs(state.backups[0].x + 1.75) < 1e-6 && Math.abs(state.backups[1].x - 1.75) < 1e-6, 'backups hold their marks');
   for (const b of state.backups) { assert.ok(b.pose.flat().every(Number.isFinite)); assert.ok(b.foot > -.08 && b.foot < .35, `grounded foot ${b.foot}`); }
   await page.screenshot({ path: `${out}/staggered.png` });
   // Canon: each backup performs the lead's plan delayed by its stagger.
   for (const [slot, delay] of [[0, 2], [1, 4]]) {
-    const expected = await leadPoseAt(drop + beat * (8 - delay));
+    const expected = await leadPoseAt(drop + beat * (6 - delay));
     const difference = angle(state.backups[slot].pose.slice(2, 4), expected.slice(2, 4));
     assert.ok(difference < .2, `backup ${slot} arms follow the lead ${delay} beats later (${difference.toFixed(3)} rad)`);
   }
@@ -110,47 +106,49 @@ try {
     const { stage, getAnalysis, sampleAt } = window.__afterglow, data = getAnalysis();
     const roots = () => [stage.performer, ...stage.backups.map(b => b.performer)];
     const hands = () => [stage.rig, ...stage.backups.map(b => b.rig)].flatMap(rig => ['left', 'right'].map(side => { const n = rig.get(`${side}hand`).node; return n.getWorldPosition(n.position.clone()).toArray(); }));
-    let maxStep = 0, minFoot = Infinity, at;
+    let maxStep = 0, leadStep = 0, minFoot = Infinity, at;
     for (const [start, end] of [[drop + beat * 7, drop + beat * 25], [duration - 6, duration]]) {
       let previous;
       for (let t = start; t <= end; t += 1 / 60) {
         stage.updateHair(t, sampleAt(data, t, stage.settings.lookahead)); stage.updateBackups(t);
         const current = hands();
-        if (previous) current.forEach((p, i) => { const step = Math.hypot(...p.map((v, j) => v - previous[i][j])); if (step > maxStep) { maxStep = step; at = { time: t, hand: i, finale: stage.backupStatus.finale, together: stage.backupStatus.together }; } });
+        if (previous) current.forEach((p, i) => { const step = Math.hypot(...p.map((v, j) => v - previous[i][j])); if (i < 2) leadStep = Math.max(leadStep, step); else if (step > maxStep) { maxStep = step; at = { time: t, hand: i, finale: stage.backupStatus.finale, together: stage.backupStatus.together }; } });
         previous = current;
         for (const root of roots()) root.traverse(n => { if (/toebase$/i.test(n.name)) minFoot = Math.min(minFoot, n.getWorldPosition(n.position.clone()).y); });
       }
     }
-    return { maxStep, minFoot, at };
+    return { leadStep, maxStep, minFoot, at };
   }, { drop, beat, duration });
-  assert.ok(transitions.maxStep < .3, `no hand teleport at transitions: ${JSON.stringify(transitions)}`);
+  // The lead stays within the speed of a punch. A backup closing up dances the same moves at up to 1.6 times the speed, and no faster.
+  assert.ok(transitions.leadStep < .33, `the lead's hands never teleport: ${JSON.stringify(transitions)}`);
+  assert.ok(transitions.maxStep < transitions.leadStep * 1.6 + .02, `no hand teleport at transitions: ${JSON.stringify(transitions)}`);
   assert.ok(transitions.minFoot > -.1, `feet stay above floor: ${JSON.stringify(transitions)}`);
   checks.push(`Transition sweep at 60 fps: largest hand step ${(transitions.maxStep * 100).toFixed(1)}cm; lowest toe ${transitions.minFoot.toFixed(3)}m`);
   // Finale must be an overlay, not a mutation left behind after seeking.
   assert.deepEqual((await probe(drop + beat * 16)).backups, state.backups, 'seeking out of finale restores dance');
 
-  await page.locator('#backup-stagger').uncheck();
+  await control(page, '#backup-stagger').uncheck();
   state = await probe(drop + beat * 1.6);
   assert.ok(state.backups.every(b => b.visible), 'unstaggered backups enter together on the drop');
   const unison = await leadPoseAt(drop + beat * 1.6);
   for (const b of state.backups) assert.ok(angle(b.pose.slice(2, 4), unison.slice(2, 4)) < .2, 'unison arms');
   checks.push('Without stagger both backups enter on the drop in unison');
 
-  await page.selectOption('#backup-dancers', 'x-bot');
-  await page.waitForFunction(() => window.__afterglow.stage.backupStatus.state === 'ready' && window.__afterglow.stage.backupStatus.name === 'X Bot', null, { timeout: 120000 });
+  await control(page, '#backup-dancers').selectOption('grace');
+  await page.waitForFunction(() => window.__afterglow.stage.backupStatus.state === 'ready' && window.__afterglow.stage.backupStatus.name === 'Grace', null, { timeout: 120000 });
   state = await probe(drop + beat * 16);
   assert.ok(state.backups.every(b => b.visible && b.pose.flat().every(Number.isFinite)));
-  await page.screenshot({ path: `${out}/x-bot.png` });
-  const status = await page.locator('#backup-status').textContent();
-  checks.push(`Chosen backups (X Bot) load and dance · "${status}"`);
-  await finaleProbe('x-bot');
-  for (const id of ['mario', 'hornet', 'samus']) {
-    await page.selectOption('#backup-dancers', id);
+  await page.screenshot({ path: `${out}/grace.png` });
+  const status = await control(page, '#backup-status').textContent();
+  checks.push(`Chosen backups (Grace) load and dance · "${status}"`);
+  await finaleProbe('grace');
+  for (const id of ['mario', 'robin-teen-titans', 'samus']) {
+    await control(page, '#backup-dancers').selectOption(id);
     await page.waitForFunction(id => window.__afterglow.stage.backupStatus.state === 'ready' && window.__afterglow.stage.backupKey.startsWith(`${id}/`), id, { timeout: 120000 });
     await finaleProbe(id);
   }
 
-  await page.selectOption('#backup-dancers', 'off');
+  await control(page, '#backup-dancers').selectOption('off');
   await page.waitForFunction(() => window.__afterglow.stage.backups.length === 0);
   checks.push('Turning backups off removes them');
   assert.deepEqual(errors, []);

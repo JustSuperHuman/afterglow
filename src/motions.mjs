@@ -51,6 +51,21 @@ export const motionCatalog = [
   { id: 'ballet-flow', label: 'Ballet flow', energy: .4, family: 'flow', routine: true, styles: ['cinematic', 'flow'], collection: 'playful-martial' },
   { id: 'olodum', label: 'Olodum samba', energy: .8, family: 'latin', routine: true, styles: ['cinematic', 'flow', 'club'], collection: 'playful-martial' },
   { id: 'robot-remix', label: 'Robot remix', energy: .75, family: 'hits', routine: true, styles: ['cinematic', 'street', 'club'], collection: 'playful-martial' },
+  // Captured from dance videos (scripts/mocap). `counted`: one clip count is
+  // exactly one beat, so the director keeps these on a half, single or double
+  // rate. `tempo` is the BPM the steps were danced at.
+  { id: 'cutting-shapes', label: 'Cutting shapes', energy: .85, family: 'footwork', routine: true, counted: true, tempo: 130, styles: ['cinematic', 'street', 'club'], collection: 'captured' },
+  { id: 'weekend-shuffle', label: 'Weekend shuffle', energy: .8, family: 'footwork', routine: true, counted: true, tempo: 122, styles: ['cinematic', 'street', 'club'], collection: 'captured' },
+  { id: 'sunset-shuffle', label: 'Sunset shuffle', energy: .9, family: 'footwork', routine: true, counted: true, tempo: 128, styles: ['cinematic', 'street', 'club'], collection: 'captured' },
+  { id: 'house-footwork', label: 'House footwork', energy: .75, family: 'footwork', routine: true, counted: true, tempo: 121, styles: ['cinematic', 'street', 'club'], collection: 'captured' },
+  { id: 'loft-house', label: 'Loft house', energy: .7, family: 'footwork', routine: true, counted: true, tempo: 125, styles: ['cinematic', 'street', 'club'], collection: 'captured' },
+  { id: 'block-party', label: 'Block party', energy: .85, family: 'footwork', routine: true, counted: true, tempo: 116, styles: ['cinematic', 'street', 'club'], collection: 'captured' },
+  { id: 'shuffle-classics', label: 'Shuffle classics', energy: .8, family: 'footwork', routine: true, counted: true, tempo: 120, styles: ['cinematic', 'street', 'club'], collection: 'captured' },
+  { id: 'solo-charleston', label: 'Solo Charleston', energy: .85, family: 'footwork', routine: true, counted: true, tempo: 114, styles: ['cinematic', 'club'], collection: 'captured' },
+  { id: 'afro-steps', label: 'Afro steps', energy: .8, family: 'footwork', routine: true, counted: true, tempo: 114, styles: ['cinematic', 'street', 'club'], collection: 'captured' },
+  { id: 'disco-floor', label: 'Disco floor', energy: .75, family: 'footwork', routine: true, counted: true, tempo: 130, styles: ['cinematic', 'club'], collection: 'captured' },
+  { id: 'funk-locking', label: 'Funk locking', energy: .8, family: 'hits', routine: true, counted: true, tempo: 115, styles: ['cinematic', 'street', 'club'], collection: 'captured' },
+  { id: 'toprock', label: 'Toprock', energy: .85, family: 'footwork', routine: true, counted: true, tempo: 120, styles: ['cinematic', 'street', 'club'], collection: 'captured' },
 ];
 
 export const combinationNames = {

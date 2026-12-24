@@ -1,19 +1,25 @@
-import { persistControls, readPreference } from './preferences';
+import { icon } from './icons';
 import type { Stage } from './stage';
-import { characters } from './characters';
+import type { Rect, Side } from './dock.mjs';
 
-type WindowMode = { enabled: boolean; controls: boolean; clickThrough: boolean; shortcut: boolean; second: boolean; staggerEffects: boolean; frame?: { x: number; y: number; width: number; height: number } };
-export type TransportInfo = { title: string; volume: number; loop: boolean; locked: boolean; loaded: boolean };
-export type ControllerState = TransportInfo & { time: number; sentAt: number; playing: boolean; duration: number };
-export type ControllerCommand = { action: 'toggle' | 'seek' | 'volume' | 'loop'; value?: number };
-export type DuetPacket = { time: number; sentAt: number; playing: boolean; duration: number; analysis?: any; settings?: Stage['settings']; transport?: TransportInfo };
+export type WindowMode = { enabled: boolean; controls: boolean; full: boolean; clickThrough: boolean; shortcut: boolean; second: boolean; staggerEffects: boolean; frame?: { x: number; y: number; width: number; height: number } };
+/** Everything the floating controls show, sent along with the clock. */
+export type TransportInfo = { title: string; note?: string; volume: number; loop: boolean; locked: boolean; loaded: boolean; live?: boolean; tempo?: string; beat?: number; songs?: number; dancer?: string; thumb?: string; crop?: string; recording?: boolean; loading?: { title: string; message: string; value: number }; notice?: { id: number; text: string } };
+export type ControllerState = TransportInfo & { time: number; sentAt: number; playing: boolean; duration: number; view?: 'desktop' | 'stage'; fixed?: boolean };
+export type ControllerCommand = { action: 'toggle' | 'seek' | 'volume' | 'live' | 'take' | 'previous' | 'next' | 'cancel' | 'record' | 'settings' | 'view' | 'lock'; value?: number | string };
+/** The second dancer follows the lead's settings, plus what only they wear. */
+export type SecondDancer = { character: string; content: string; handTrails: boolean };
+export type DuetPacket = { time: number; sentAt: number; playing: boolean; duration: number; analysis?: any; settings?: Stage['settings']; transport?: TransportInfo; second?: SecondDancer };
 export type DesktopBridge = {
+  onRenderVisible: (callback: (visible: boolean) => void) => () => void;
   musicLibrary: () => Promise<MusicLibraryState>; readMusic: (id: string) => Promise<{ name: string; bytes: Uint8Array }>;
   openMusicFolder: () => Promise<void>; onMusicLibrary: (callback: (state: MusicLibraryState) => void) => () => void;
   gpu: () => Promise<unknown>; saveVideo: (bytes: Uint8Array) => Promise<boolean>; openSource: (url: string) => Promise<void>;
-  windowMode: () => Promise<WindowMode>; setOverlay: (enabled: boolean) => Promise<WindowMode>; hideOverlayControls: () => Promise<WindowMode>;
-  windowAction: (action: 'close' | 'minimize' | 'maximize') => Promise<void>;
-  showOverlayControls: () => Promise<WindowMode>; openController: () => Promise<void>;
+  windowMode: () => Promise<WindowMode>; setOverlay: (enabled: boolean) => Promise<WindowMode>; lockDancer: (locked: boolean) => Promise<WindowMode>;
+  windowAction: (action: 'close' | 'minimize' | 'fullscreen') => Promise<void>; openController: () => Promise<void>;
+  showSettings: () => Promise<boolean>; hideSettings: () => Promise<void>; onSettingsVisible: (callback: (visible: boolean) => void) => () => void;
+  controlsHit: (rect: Rect, dragging: boolean) => void; controlsMenu: (dock: Side | null) => void; importFile: (file: { name: string; bytes: Uint8Array }) => void;
+  onControlsDock: (callback: (side: Side | null) => void) => () => void; onControlsPointer: (callback: (inside: boolean) => void) => () => void; onImportFile: (callback: (file: { name: string; bytes: Uint8Array }) => void) => () => void;
   controllerSnapshot: () => Promise<ControllerState | undefined>; controllerCommand: (request: ControllerCommand) => Promise<void>;
   onControllerState: (callback: (state: ControllerState) => void) => () => void;
   onControllerCommand: (callback: (request: ControllerCommand) => void) => () => void;
@@ -27,69 +33,63 @@ export type DesktopBridge = {
 };
 export type MusicLibraryState = { path: string; tracks: { id: string; name: string; bytes: number; modified: number }[]; error?: string };
 
-export function setupOverlay(stage: Stage, options: { recording: () => boolean; togglePlay: () => void; toast: (text: string) => void; companion?: boolean; character?: (id: string) => Promise<void> }) {
-  const desktop = window.desktop, entry = document.querySelector<HTMLButtonElement>('#overlay-open')!;
-  if (!desktop?.setOverlay) { entry.hidden = true; const button = document.querySelector<HTMLElement>('#controls-open'); if (button) button.hidden = true; return; }
+/** What a dancer shows on the desktop: everything, softer bursts, or nobody but them. */
+export function showContent(stage: Stage, content: string) { stage.overlayPerformerOnly = content === 'performer'; stage.overlaySoftExplosions = content === 'soft'; stage.overlayPortal = content === 'portal'; }
+
+/**
+ * The dancer's own window. On the desktop it is clear glass: drag the dancer to move them, drag the frame that
+ * appears around them to resize. On stage it is a plain window whose caption shows when the pointer visits.
+ */
+export function setupDancerWindow(stage: Stage, options: { companion?: boolean; onMode?: (mode: WindowMode) => void } = {}) {
+  const desktop = window.desktop; if (!desktop?.setOverlay) return;
   document.documentElement.classList.add('desktop-app');
-  document.body.insertAdjacentHTML('beforeend', `
-    <div class="window-caption"><span>Afterglow Studio</span><div><button id="window-minimize" aria-label="Minimize">−</button><button id="window-maximize" aria-label="Maximize or restore">□</button><button id="window-close" aria-label="Close Afterglow">×</button></div></div>
-    <div id="overlay-toolbar" class="overlay-toolbar">
-      <div class="overlay-grip" data-edge="move">⠿ Dancer ${options.companion ? '2' : '1'} · drag to move <span>ALWAYS ON TOP</span></div>
-      <button id="overlay-studio" title="Return to the studio (Escape)">Studio</button>
-      <button id="overlay-play" title="Play or pause (Space)">Play / pause</button>
-      <button id="overlay-controller">Floating controls</button>
-      <select id="overlay-content" aria-label="Overlay content"><option value="scene">Dancer + all effects</option><option value="soft">Dancer + soft explosions</option><option value="performer">Dancer only</option></select>
-      <label title="Show hand motion trails independently of the effects preset"><input type="checkbox" id="overlay-hand-trails" checked/> Hand trails</label>
-      <button id="overlay-clean">Clean capture</button>
-      <button id="overlay-add-dancer">Add second dancer</button>
-      <button id="overlay-remove-dancer" hidden>Remove second dancer</button>
-      <label id="overlay-stagger-label" hidden title="The second dancer's timed effects arrive two beats later"><input type="checkbox" id="overlay-stagger"/> Stagger explosions</label>
-      ${options.companion ? `<select id="overlay-character" aria-label="Second character">${characters.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select><span id="overlay-character-status" role="status">Loading second dancer…</span>` : ''}
-      <small id="overlay-help">Drag an edge to size the dancer. Ctrl+Shift+O restores controls.</small>
-    </div>
-    <div id="window-resize-handles">${['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(edge => `<div class="window-resize resize-${edge}" data-edge="${edge}"></div>`).join('')}</div>`);
-  let enabled = false;
-  function apply(state: WindowMode) {
-    enabled = state.enabled;
-    document.documentElement.classList.toggle('overlay-mode', state.enabled);
-    document.documentElement.classList.toggle('overlay-clean', state.enabled && !state.controls);
-    document.querySelector('#stage-shell')?.classList.toggle('immersive', !state.enabled && readPreference('immersive') === true);
-    stage.overlayFrame = state.enabled ? state.frame : undefined;
-    for (const [key, value] of Object.entries(state.frame ?? { x: 0, y: 0, width: innerWidth, height: innerHeight })) {
-      document.documentElement.style.setProperty(`--dancer-${key}`, `${value}px`);
+  document.body.insertAdjacentHTML('beforeend', `<div class="stage-caption"><span>Afterglow</span><div><button data-window="minimize" aria-label="Minimize" title="Minimize">${icon('minimize', 16)}</button><button data-window="fullscreen" aria-label="Full screen" title="Full screen (F)">${icon('expand', 15)}</button><button data-window="close" aria-label="Close Afterglow" title="Close">${icon('close', 16)}</button></div></div>
+<div id="dancer-frame">${['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(edge => `<div class="edge edge-${edge}" data-edge="${edge}"></div>`).join('')}</div>`);
+  const root = document.documentElement, canvas = stage.renderer.domElement;
+  let mode: WindowMode | undefined, moving = false, hoverAt = 0;
+  const free = () => !!mode?.enabled && mode.controls;
+  const endMove = (event?: Event) => {
+    if (moving) {
+      // Pointer moves may be coalesced while the native window is updating.
+      // Commit the release position before ending the native drag.
+      if (event?.type === 'pointerup') { const pointer = event as PointerEvent; desktop.resizeMove({ x: pointer.screenX, y: pointer.screenY }); }
+      desktop.resizeEnd();
     }
-    if (stage.overlayMode !== state.enabled) stage.setOverlay(state.enabled);
-    stage.resize();
-    document.querySelector('#overlay-help')!.textContent = state.shortcut ? 'Drag an edge to size the dancer. Ctrl+Shift+O restores controls.' : 'Drag an edge to size the dancer. The Afterglow tray icon restores controls.';
-    document.querySelector<HTMLButtonElement>('#overlay-add-dancer')!.hidden = state.second || !!options.companion;
-    document.querySelector<HTMLButtonElement>('#overlay-remove-dancer')!.hidden = !state.second;
-    document.querySelector('#overlay-clean')!.textContent = state.second ? 'Clean capture · both' : 'Clean capture';
-    document.querySelector<HTMLElement>('#overlay-stagger-label')!.hidden = !state.second;
-    document.querySelector<HTMLInputElement>('#overlay-stagger')!.checked = state.staggerEffects;
-    stage.overlayEffectDelayBeats = state.staggerEffects && options.companion ? 2 : 0;
+    moving = false; canvas.style.cursor = ''; root.removeAttribute('data-moving');
+  };
+  canvas.addEventListener('pointerdown', event => {
+    if (!free() || event.button !== 0 || !stage.hitPerformer(event.clientX, event.clientY)) return;
+    event.preventDefault(); moving = true; root.toggleAttribute('data-moving', true);
+    canvas.setPointerCapture(event.pointerId); canvas.style.cursor = 'grabbing';
+    desktop.resizeStart('move', { x: event.screenX, y: event.screenY });
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (moving) { desktop.resizeMove({ x: event.screenX, y: event.screenY }); return; }
+    if (performance.now() - hoverAt < 80) return;
+    hoverAt = performance.now();
+    canvas.style.cursor = free() && stage.hitPerformer(event.clientX, event.clientY) ? 'grab' : '';
+  });
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(name, endMove);
+  window.addEventListener('blur', endMove);
+  // The frame shows itself while the pointer is inside it, and bows out when the pointer rests or leaves.
+  let quiet: ReturnType<typeof setTimeout> | undefined;
+  window.addEventListener('pointermove', event => {
+    const f = mode?.frame, inside = free() && !!f && event.clientX >= f.x && event.clientY >= f.y && event.clientX <= f.x + f.width && event.clientY <= f.y + f.height;
+    root.toggleAttribute('data-near', mode?.enabled ? inside : event.clientY < 90);
+    clearTimeout(quiet); quiet = setTimeout(() => root.removeAttribute('data-near'), 1600);
+  });
+  document.addEventListener('pointerleave', () => root.removeAttribute('data-near'));
+  function apply(next: WindowMode) {
+    mode = next; if (!free()) endMove();
+    root.classList.toggle('overlay-mode', next.enabled); root.classList.toggle('dancer-locked', next.enabled && !next.controls); root.classList.toggle('stage-full', next.full);
+    stage.overlayFrame = next.enabled ? next.frame : undefined;
+    for (const [key, value] of Object.entries(next.frame ?? { x: 0, y: 0, width: innerWidth, height: innerHeight })) root.style.setProperty(`--dancer-${key}`, `${value}px`);
+    if (stage.overlayMode !== next.enabled) stage.setOverlay(next.enabled);
+    stage.resize(); stage.overlayEffectDelayBeats = next.staggerEffects && options.companion ? 2 : 0;
+    options.onMode?.(next);
   }
   desktop.onWindowMode(apply); void desktop.windowMode().then(apply);
-  entry.onclick = async () => {
-    if (options.recording()) { options.toast('Stop video export before changing the window mode.'); return; }
-    apply(await desktop.setOverlay(true));
-  };
-  document.querySelector<HTMLButtonElement>('#overlay-studio')!.onclick = async () => apply(await desktop.setOverlay(false));
-  document.querySelector<HTMLButtonElement>('#overlay-play')!.onclick = options.togglePlay;
-  document.querySelector<HTMLButtonElement>('#overlay-controller')!.onclick = () => { void desktop.openController(); };
-  const controllerEntry = document.querySelector<HTMLButtonElement>('#controls-open');
-  if (controllerEntry) controllerEntry.onclick = () => { void desktop.openController(); };
-  document.querySelector<HTMLButtonElement>('#overlay-clean')!.onclick = async () => apply(await desktop.hideOverlayControls());
-  document.querySelector<HTMLButtonElement>('#overlay-add-dancer')!.onclick = async () => {
-    try { apply(await desktop.addDancer()); } catch (error) { options.toast(`Could not add dancer: ${String(error)}`); }
-  };
-  document.querySelector<HTMLButtonElement>('#overlay-remove-dancer')!.onclick = async () => { await desktop.removeDancer(); };
-  document.querySelector<HTMLInputElement>('#overlay-stagger')!.onchange = async event => apply(await desktop.staggerEffects((event.target as HTMLInputElement).checked));
-  document.querySelector<HTMLInputElement>('#overlay-hand-trails')!.onchange = event => { stage.overlayHandTrails = (event.target as HTMLInputElement).checked; };
-  const character = document.querySelector<HTMLSelectElement>('#overlay-character');
-  if (character) character.onchange = () => { void options.character?.(character.value); };
-  document.querySelector<HTMLSelectElement>('#overlay-content')!.onchange = event => { const mode = (event.target as HTMLSelectElement).value; stage.overlayPerformerOnly = mode === 'performer'; stage.overlaySoftExplosions = mode === 'soft'; };
-  persistControls(['#overlay-content', '#overlay-hand-trails'], options.companion ? 'overlay.second' : 'overlay.primary');
-  for (const action of ['minimize', 'maximize', 'close'] as const) document.querySelector<HTMLButtonElement>(`#window-${action}`)!.onclick = () => { void desktop.windowAction(action); };
+  document.querySelectorAll<HTMLButtonElement>('[data-window]').forEach(button => { button.onclick = () => { void desktop.windowAction(button.dataset.window as 'close' | 'minimize' | 'fullscreen'); }; });
   document.querySelectorAll<HTMLElement>('[data-edge]').forEach(handle => {
     let dragging = false;
     handle.onpointerdown = event => {
@@ -98,10 +98,7 @@ export function setupOverlay(stage: Stage, options: { recording: () => boolean; 
       desktop.resizeStart(handle.dataset.edge!, { x: event.screenX, y: event.screenY });
     };
     handle.onpointermove = event => { if (dragging) desktop.resizeMove({ x: event.screenX, y: event.screenY }); };
-    const end = () => { dragging = false; desktop.resizeEnd(); };
+    const end = () => { if (dragging) desktop.resizeEnd(); dragging = false; };
     handle.onpointerup = end; handle.onpointercancel = end; handle.onlostpointercapture = end;
-  });
-  document.addEventListener('keydown', event => {
-    if (enabled && event.key === 'Escape') { event.preventDefault(); void desktop.setOverlay(false).then(apply); }
   });
 }

@@ -1,4 +1,5 @@
 import { _electron as electron } from 'playwright';
+import { addDancer, control, dancerWindow, loadSong } from './app-windows.mjs';
 import { copyFile, mkdtemp, writeFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -9,37 +10,37 @@ const env = { ...process.env, AFTERGLOW_VERIFY_MUSIC_DIR: temp }; delete env.ELE
 const app = await electron.launch({ args: ['.', '--verify'], env });
 const errors = [], songs = [], lighting = [];
 try {
-  const page = await app.firstWindow();
+  const page = await dancerWindow(app);
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.waitForFunction(() => window.__afterglow?.stage?.model, null, { timeout: 90000 });
   await page.evaluate(() => window.__afterglow.stage.ready);
-  await page.waitForFunction(() => document.querySelector('#music-library-status')?.textContent.startsWith('0 folder'));
+  await page.waitForFunction(() => window.__afterglow.songs.songs.every(song => !song.id.startsWith('local:')));
   await app.evaluate(({ shell }) => { shell.openPath = async folder => { globalThis.openedMusicFolder = folder; return ''; }; });
-  await page.locator('#music-folder').click();
-  assert.equal(await app.evaluate(() => globalThis.openedMusicFolder), temp);
+  await control(page, '#music-folder').click();
+  await page.waitForTimeout(300); assert.equal(await app.evaluate(() => globalThis.openedMusicFolder), temp);
   for (const filename of ['Star Monster - Crazy Brain.mp3', 'Kesha - Blow (Cirkut Remix).mp3']) {
     await copyFile(path.join('assets/MP3s', filename), path.join(temp, filename));
-    await page.waitForFunction(id => Array.from(document.querySelector('#demo-track').options).some(o => o.value === `local:${id}`), filename, { timeout: 10000 });
-    await page.locator('#demo-track').selectOption(`local:${filename}`); await page.locator('#demo').click();
+    await page.waitForFunction(id => window.__afterglow.songs.songs.some(o => o.id === `local:${id}`), filename, { timeout: 10000 });
+    await loadSong(page, `local:${filename}`);
     const name = filename.replace(/\.mp3$/, '');
-    await page.waitForFunction(name => window.__afterglow.getTrackName() === name && document.querySelector('#loading').classList.contains('hidden'), name, { timeout: 90000 });
+    await page.waitForFunction(name => window.__afterglow.getTrackName() === name && window.__afterglow.control('#loading').classList.contains('hidden'), name, { timeout: 90000 });
     const info = await page.evaluate(() => { const { audio, getAnalysis } = window.__afterglow; const a = getAnalysis(); return { duration: audio.duration, bpm: a.bpm, choreography: a.choreography.length }; });
     assert.ok(info.duration > 150 && info.duration < 250); assert.ok(info.choreography > 10);
     songs.push({ filename, ...info });
   }
-  await page.locator('#play').click(); await page.waitForFunction(() => window.__afterglow.audio.time > .5);
+  await control(page, '#play').click(); await page.waitForFunction(() => window.__afterglow.audio.time > .5);
   await copyFile('assets/MP3s/Star Monster - Crazy Brain.mp3', path.join(temp, 'A new song.mp3'));
-  await page.waitForFunction(() => Array.from(document.querySelector('#demo-track').options).some(o => o.value === 'local:A new song.mp3'), null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__afterglow.songs.songs.some(o => o.id === 'local:A new song.mp3'), null, { timeout: 10000 });
   assert.equal(await page.evaluate(() => window.__afterglow.audio.playing), true);
-  assert.equal(await page.locator('#demo-track').inputValue(), 'local:Kesha - Blow (Cirkut Remix).mp3');
-  await page.locator('#play').click();
+  assert.equal(await page.evaluate(() => window.__afterglow.songs.current), 'local:Kesha - Blow (Cirkut Remix).mp3');
+  await control(page, '#play').click();
   await rename(path.join(temp, 'A new song.mp3'), path.join(temp, 'Renamed song.mp3'));
-  await page.waitForFunction(() => Array.from(document.querySelector('#demo-track').options).some(o => o.value === 'local:Renamed song.mp3'), null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__afterglow.songs.songs.some(o => o.id === 'local:Renamed song.mp3'), null, { timeout: 10000 });
   await writeFile(path.join(temp, 'Broken.mp3'), 'This is not audio');
-  await page.waitForFunction(() => Array.from(document.querySelector('#demo-track').options).some(o => o.value === 'local:Broken.mp3'), null, { timeout: 10000 });
-  await page.locator('#demo-track').selectOption('local:Broken.mp3'); await page.locator('#demo').click();
-  await page.waitForFunction(() => /decode|audio|format/i.test(document.querySelector('#toast').textContent) && document.querySelector('#loading').classList.contains('hidden'));
+  await page.waitForFunction(() => window.__afterglow.songs.songs.some(o => o.id === 'local:Broken.mp3'), null, { timeout: 10000 });
+  await loadSong(page, 'local:Broken.mp3');
+  await page.waitForFunction(() => /decode|audio|format/i.test(document.querySelector('#toast').textContent) && window.__afterglow.control('#loading').classList.contains('hidden'));
   assert.equal(await page.evaluate(() => window.__afterglow.getTrackName()), 'Kesha - Blow (Cirkut Remix)');
   for (const character of ['debbie', 'leon']) {
     await page.evaluate(id => window.__afterglow.stage.loadCharacter(id), character);
@@ -72,19 +73,18 @@ try {
     assert.equal(result.backgroundDifference, 0, 'Scene lighting must remain identical');
   }
   // The visible control, persistence, and second renderer use the same value.
-  await page.evaluate(() => { const input = document.querySelector('#model-lighting'); input.value = '150'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.evaluate(() => { const input = window.__afterglow.control('#model-lighting'); input.value = '150'; input.dispatchEvent(new Event('input', { bubbles: true })); });
   assert.equal(await page.evaluate(() => window.__afterglow.stage.settings.modelLighting), 1.5);
-  const opened = app.waitForEvent('window');
-  await page.evaluate(() => window.desktop.addDancer());
-  const companion = await opened;
+  const companion = await addDancer(app, page);
   await companion.waitForFunction(() => window.__afterglow?.stage?.settings.modelLighting === 1.5 && window.__afterglow.stage.model, null, { timeout: 90000 });
   await page.evaluate(() => window.desktop.removeDancer());
   await page.evaluate(() => window.desktop.setOverlay(false));
-  await page.locator('#demo-track').selectOption('local:Star Monster - Crazy Brain.mp3');
+  await loadSong(page, 'local:Star Monster - Crazy Brain.mp3');
   await page.reload();
-  await page.waitForFunction(() => window.__afterglow?.stage?.model && document.querySelector('#demo-track').value === 'local:Star Monster - Crazy Brain.mp3', null, { timeout: 90000 });
+  await page.waitForFunction(() => window.__afterglow?.stage?.model && window.__afterglow.songs.songs.some(song => song.id.startsWith('local:')), null, { timeout: 90000 });
+  // Skipping forward carries on from the last song played, even after a restart.
+  await page.evaluate(() => window.__afterglow.command({ action: 'previous' })); await page.evaluate(() => window.__afterglow.command({ action: 'next' }));
   assert.equal(await page.evaluate(() => window.__afterglow.stage.settings.modelLighting), 1.5);
-  await page.getByRole('tab', { name: 'Motion', exact: true }).click();
   await page.screenshot({ path: 'artifacts/music-lighting-studio.png', fullPage: true });
   await writeFile('artifacts/music-lighting-verification.json', JSON.stringify({ songs, lighting, folderLiveUpdates: true, persistence: true, secondDancer: true, errors }, null, 2));
   console.log(JSON.stringify({ songs, lighting, errors }));

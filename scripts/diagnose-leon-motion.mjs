@@ -1,9 +1,10 @@
 import { _electron as electron } from 'playwright';
+import { dancerWindow, loadSong } from './app-windows.mjs';
 const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
 const app = await electron.launch({ args: ['.', '--verify'], env });
 try {
- const page = await app.firstWindow(); await page.waitForFunction(() => window.__afterglow?.stage?.model); await page.evaluate(() => window.__afterglow.stage.ready);
- await page.locator('#demo').click(); await page.waitForFunction(() => window.__afterglow.getAnalysis()); await page.evaluate(() => window.__afterglow.stage.loadCharacter('leon'));
+ const page = await dancerWindow(app); await page.waitForFunction(() => window.__afterglow?.stage?.model); await page.evaluate(() => window.__afterglow.stage.ready);
+ await loadSong(page); await page.waitForFunction(() => window.__afterglow.getAnalysis()); await page.evaluate(() => window.__afterglow.stage.loadCharacter('leon'));
  console.log(JSON.stringify(await page.evaluate(() => {
   const { stage, getAnalysis, sampleAt } = window.__afterglow, d = stage.director, data = getAnalysis(), index = d.keys.indexOf('hips');
   const options = { style: stage.settings.danceStyle, complexity: stage.settings.complexity, fluidity: stage.settings.fluidity, pace: stage.settings.dancePace, jointSync: stage.settings.jointSync };

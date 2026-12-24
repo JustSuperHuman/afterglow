@@ -12,16 +12,16 @@ export function savedCharacter(ids: string[], fallback: string, companion = fals
   return typeof saved === 'string' && ids.includes(saved) ? saved : fallback;
 }
 /** Restore through the real handlers, so controls and renderer always agree. */
-export function persistControls(selectors: string[], namespace = 'studio') {
-  const elements = selectors.flatMap(selector => Array.from(document.querySelectorAll<HTMLInputElement | HTMLSelectElement>(selector)));
+export function persistControls(selectors: string[], namespace = 'studio', root: ParentNode = document) {
+  const elements = selectors.flatMap(selector => Array.from(root.querySelectorAll<HTMLInputElement | HTMLSelectElement>(selector)));
   for (const element of elements) {
     const key = `${namespace}.${element.id || element.dataset.layer}`;
     const saved = readPreference(key);
     if (element instanceof HTMLInputElement && element.type === 'checkbox') {
-      if (typeof saved === 'boolean') { element.checked = saved; element.dispatchEvent(new Event('change')); }
+      if (typeof saved === 'boolean') { element.checked = saved; element.dispatchEvent(new Event('change', { bubbles: true })); }
     } else if (typeof saved === 'string') {
       const valid = element instanceof HTMLSelectElement ? Array.from(element.options).some(option => option.value === saved) : Number.isFinite(Number(saved)) && Number(saved) >= Number(element.min) && Number(saved) <= Number(element.max);
-      if (valid) { element.value = saved; element.dispatchEvent(new Event('input')); element.dispatchEvent(new Event('change')); }
+      if (valid) { element.value = saved; element.dispatchEvent(new Event('input', { bubbles: true })); element.dispatchEvent(new Event('change', { bubbles: true })); }
     }
     const save = () => savePreference(key, element instanceof HTMLInputElement && element.type === 'checkbox' ? element.checked : element.value);
     element.addEventListener('input', save); element.addEventListener('change', save);

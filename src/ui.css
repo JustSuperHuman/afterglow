@@ -1,0 +1,34 @@
+/* Afterglow's one set of materials, type and controls, shared by the floating controls and the settings. */
+@import url('./fonts.css');
+:root{color-scheme:dark;font-family:Inter,"Segoe UI Variable Text","Segoe UI",sans-serif;font-size:13px;font-synthesis:none;line-height:1.4;-webkit-font-smoothing:antialiased;
+  --ink:#f5f5f7;--ink-2:#ebebf5b8;--ink-3:#ebebf58c;--ink-4:#ebebf552;
+  --accent:#0a84ff;--accent-press:#0071e3;--accent-text:#6cb6ff;--good:#30d158;--bad:#ff6961;
+  --panel:#1c1c1e;--group:#2c2c2e;--group-2:#3a3a3c;--fill:#7676803d;--fill-2:#7676805c;--line:#ffffff14;--line-2:#ffffff24;
+  --ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink)}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled,input:disabled,select:disabled{cursor:default;opacity:.36}
+svg{flex:none;display:block}
+:focus-visible{outline:3px solid #0a84ff99;outline-offset:2px}
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;margin:-1px;padding:0!important;border:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* A slider that fills as it goes */
+input[type=range]{--fill:0%;appearance:none;height:20px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) var(--fill),var(--fill-2) var(--fill))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px #0003,0 1px 4px #0006}
+input[type=range]:focus-visible{outline:none}input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px #0a84ff99}
+/* The quiet kind: a bar that thickens under the pointer instead of showing a knob */
+input.bar::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,#f5f5f7d9 var(--fill),#ffffff2e var(--fill));transition:height .18s var(--ease)}
+input.bar::-webkit-slider-thumb{width:1px;height:5px;margin:0;background:none;box-shadow:none}
+input.bar:not(:disabled):hover::-webkit-slider-runnable-track,input.bar:not(:disabled):active::-webkit-slider-runnable-track{height:8px}
+input.bar:focus-visible{outline:3px solid #0a84ff99;outline-offset:0;border-radius:8px}input.bar:focus-visible::-webkit-slider-thumb{box-shadow:none}
+
+/* Switch */
+input.switch{appearance:none;position:relative;flex:none;width:38px;height:22px;margin:0;border-radius:11px;background:var(--fill-2);cursor:pointer;transition:background .2s var(--ease)}
+input.switch:after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .22s var(--ease),width .18s var(--ease)}
+input.switch:checked{background:var(--accent)}input.switch:checked:after{transform:translateX(16px)}
+input.switch:not(:disabled):active:after{width:21px}input.switch:checked:not(:disabled):active:after{transform:translateX(13px)}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}

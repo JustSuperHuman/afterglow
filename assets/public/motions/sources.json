@@ -644,5 +644,495 @@
     "license": "Mixamo",
     "routine": true,
     "bundledSha256": "e5ca184aad9a5065ae456d20744668ae604a58a03a6bb1997e94112660668627"
+  },
+  {
+    "id": "cutting-shapes",
+    "label": "Cutting shapes",
+    "energy": 0.85,
+    "family": "footwork",
+    "file": "captured-dances/cutting-shapes.json",
+    "source": [
+      "https://www.youtube.com/watch?v=q-SARJ2QkTQ"
+    ],
+    "credits": [
+      "SOFÍA SOFÍA: Monday Freestyle! #shuffle #shuffledance #howto #freestyle"
+    ],
+    "duration": 48.32,
+    "sha256": "cf7a0ebe13918deeb4096d1182cb0ad7814d27c653dc316d5b6e462f0e0775ea",
+    "routine": true,
+    "counted": true,
+    "tempo": 130,
+    "counts": 96,
+    "blocks": [
+      {
+        "src": "q-SARJ2QkTQ",
+        "from": 8,
+        "counts": 64
+      },
+      {
+        "src": "q-SARJ2QkTQ",
+        "from": 112,
+        "counts": 32,
+        "mirror": true
+      }
+    ],
+    "method": "Video motion capture: NLF body pose per frame, floor-aligned and retargeted to the canonical rig, resampled on the soundtrack's beat grid (scripts/mocap).",
+    "license": "Derived from the listed videos for local, noncommercial use. NLF model weights are released for noncommercial research. Choreography belongs to the dancers.",
+    "bundledSha256": "f7a9350c8c809a833b809afae4b1a46ebb6ac374e65e8466954eb1177d2dddf0"
+  },
+  {
+    "id": "weekend-shuffle",
+    "label": "Weekend shuffle",
+    "energy": 0.8,
+    "family": "footwork",
+    "file": "captured-dances/weekend-shuffle.json",
+    "source": [
+      "https://www.youtube.com/watch?v=KjkieDpLzMQ"
+    ],
+    "credits": [
+      "SOFÍA SOFÍA: Weekend Shuffle-Cutting Shapes."
+    ],
+    "duration": 48.32,
+    "sha256": "9dcdb95f387ac71106e5fbb8e7f6cd4ad228e98f62ffdc78826b3faf2fe3398a",
+    "routine": true,
+    "counted": true,
+    "tempo": 122,
+    "counts": 96,
+    "blocks": [
+      {
+        "src": "KjkieDpLzMQ",
+        "from": 3,
+        "counts": 64
+      },
+      {
+        "src": "KjkieDpLzMQ",
+        "from": 3,
+        "counts": 32,
+        "mirror": true
+      }
+    ],
+    "method": "Video motion capture: NLF body pose per frame, floor-aligned and retargeted to the canonical rig, resampled on the soundtrack's beat grid (scripts/mocap).",
+    "license": "Derived from the listed videos for local, noncommercial use. NLF model weights are released for noncommercial research. Choreography belongs to the dancers.",
+    "bundledSha256": "69c89cda9ac8bb267bc5037e444e2b569171e0091b88e9b5d6723d7aed477022"
+  },
+  {
+    "id": "sunset-shuffle",
+    "label": "Sunset shuffle",
+    "energy": 0.9,
+    "family": "footwork",
+    "file": "captured-dances/sunset-shuffle.json",
+    "source": [
+      "https://www.youtube.com/watch?v=xj2W6f1H85g",
+      "https://www.youtube.com/watch?v=VsI1tiJkJBE"
+    ],
+    "credits": [
+      "SOFÍA SOFÍA: Shuffle Dancing! #shuffle #shuffledance",
+      "SOFÍA SOFÍA: Like I Do Shuffle/Cutting shapes dance."
+    ],
+    "duration": 48.32,
+    "sha256": "9bb2cf2896b979df0ecdf8e50d5fbd4aced50bad993e0d9062fadade01b808e0",
+    "routine": true,
+    "counted": true,
+    "tempo": 128,
+    "counts": 96,
+    "blocks": [
+      {
+        "src": "xj2W6f1H85g",
+        "from": 10,
+        "counts": 64
+      },
+      {
+        "src": "VsI1tiJkJBE",
+        "from": 8,
+        "counts": 32
+      }
+    ],
+    "method": "Video motion capture: NLF body pose per frame, floor-aligned and retargeted to the canonical rig, resampled on the soundtrack's beat grid (scripts/mocap).",
+    "license": "Derived from the listed videos for local, noncommercial use. NLF model weights are released for noncommercial research. Choreography belongs to the dancers.",
+    "bundledSha256": "0a2fd90e4d2dfc9a02fcd08d7d480ccfd6b92fbc2cbf1ae8754402e6ec7a522a"
+  },
+  {
+    "id": "house-footwork",
+    "label": "House footwork",
+    "energy": 0.75,
+    "family": "footwork",
+    "file": "captured-dances/house-footwork.json",
+    "source": [
+      "https://www.youtube.com/watch?v=eBrJoZSAwGI"
+    ],
+    "credits": [
+      "URBAN DANCE CAMP: Footwork Demo / Hiro Suzuki Freestyle House Streetdance / URBAN DANCE CAMP"
+    ],
+    "duration": 48.32,
+    "sha256": "fede396ccdd59d90396858b4a7d0a6e3f2f15de4666c923d227933093adccc1c",
+    "routine": true,
+    "counted": true,
+    "tempo": 121,
+    "counts": 96,
+    "blocks": [
+      {
+        "src": "eBrJoZSAwGI",
+        "from": 15,
+        "counts": 64
+      },
+      {
+        "src": "eBrJoZSAwGI",
+        "from": 111,
+        "counts": 16
+      },
+      {
+        "src": "eBrJoZSAwGI",
+        "from": 151,
+        "counts": 16
+      }
+    ],
+    "method": "Video motion capture: NLF body pose per frame, floor-aligned and retargeted to the canonical rig, resampled on the soundtrack's beat grid (scripts/mocap).",
+    "license": "Derived from the listed videos for local, noncommercial use. NLF model weights are released for noncommercial research. Choreography belongs to the dancers.",
+    "bundledSha256": "57f502f9317b6417d01aca997d6da8d093aa32215a30d5c674bdf6e5580699f3"
+  },
+  {
+    "id": "loft-house",
+    "label": "Loft house",
+    "energy": 0.7,
+    "family": "footwork",
+    "file": "captured-dances/loft-house.json",
+    "source": [
+      "https://www.youtube.com/watch?v=cU4VZSGCiOw"
+    ],
+    "credits": [
+      "Style Dance Industry: Reo House Freestyle"
+    ],
+    "duration": 48.32,
+    "sha256": "de01b842a2ea31ab838da5450a09c27f98712351e941b927ffcbdcb1b3a4a375",
+    "routine": true,
+    "counted": true,
+    "tempo": 125,
+    "counts": 96,
+    "blocks": [
+      {
+        "src": "cU4VZSGCiOw",
+        "from": 17,
+        "counts": 48
+      },
+      {
+        "src": "cU4VZSGCiOw",
+        "from": 97,
+        "counts": 24
+      },
+      {
+        "src": "cU4VZSGCiOw",
+        "from": 17,
+        "counts": 24,
+        "mirror": true
+      }
+    ],
+    "method": "Video motion capture: NLF body pose per frame, floor-aligned and retargeted to the canonical rig, resampled on the soundtrack's beat grid (scripts/mocap).",
+    "license": "Derived from the listed videos for local, noncommercial use. NLF model weights are released for noncommercial research. Choreography belongs to the dancers.",
+    "bundledSha256": "d1fca9b9098507768343c5affd6a8f7b37f6503626f01053a35fb8eafd73a0ee"
+  },
+  {
+    "id": "block-party",
+    "label": "Block party",
+    "energy": 0.85,
+    "family": "footwork",
+    "file": "captured-dances/block-party.json",
+    "source": [
+      "https://www.youtube.com/watch?v=82L37zmXjU4"
+    ],
+    "credits": [
+      "Prosenjit Guy Kundu: 15 Old School Hip Hop Dance Steps With Names"
+    ],
+    "duration": 48.32,
+    "sha256": "0a6af4e56a7fb5ce8b4724298f4c82835ff5bb270aa2042337fd5723f63a4a0c",
+    "routine": true,
+    "counted": true,
+    "tempo": 116,
+    "counts": 96,
+    "blocks": [
+      {
+        "src": "82L37zmXjU4",
+        "from": 11,
+        "counts": 72
+      },
+      {
+        "src": "82L37zmXjU4",
+        "from": 11,
+        "counts": 24,
+        "mirror": true
+      }
+    ],
+    "method": "Video motion capture: NLF body pose per frame, floor-aligned and retargeted to the canonical rig, resampled on the soundtrack's beat grid (scripts/mocap).",
+    "license": "Derived from the listed videos for local, noncommercial use. NLF model weights are released for noncommercial research. Choreography belongs to the dancers.",
+    "bundledSha256": "8597249735ef11cb21f0d565017ea3bda492788326ad64040444a99e2d8e5ba6"
+  },
+  {
+    "id": "shuffle-classics",
+    "label": "Shuffle classics",
+    "energy": 0.8,
+    "family": "footwork",
+    "file": "captured-dances/shuffle-classics.json",
+    "source": [
+      "https://www.youtube.com/watch?v=p2JrE6JICKk"
+    ],
+    "credits": [
+      "Zanouji: 47 Shuffle Dance Moves in 3 MINUTES"
+    ],
+    "duration": 48.32,
+    "sha256": "404229ada556fcb0dbaf901913ad828d7acc664b93d5fa1bd8bcbfeb6d21c37f",
+    "routine": true,
+    "counted": true,
+    "tempo": 120,
+    "counts": 96,
+    "blocks": [
+      {
+        "src": "p2JrE6JICKk",
+        "from": 113,
+        "counts": 8,
+        "move": "T-step"
+      },
+      {
+        "src": "p2JrE6JICKk",
+        "from": 137,
+        "counts": 8,
+        "move": "T-step heel toe"
+      },
+      {
+        "src": "p2JrE6JICKk",
+        "from": 41,
+        "counts": 8,
+        "move": "Running man and heel twist"
+      },
+      {
+        "src": "p2JrE6JICKk",
+        "from": 49,
+        "counts": 8,
+        "move": "Running man and T-step"
+      },
+      {
+        "src": "p2JrE6JICKk",
+        "from": 153,
+        "counts": 8,
+        "move": "Spongebob"
+      },
+      {
+        "src": "p2JrE6JICKk",
+        "from": 169,
+        "counts": 8,
+        "move": "Spongebob kick"
+      },
+      {
+        "src": "p2JrE6JICKk",
+        "from": 193,
+        "counts": 8,
+        "move": "Charleston"
+      },
+      {
+        "src": "p2JrE6JICKk",
+        "from": 209,
+        "counts": 8,
+        "move": "Charleston and cowtail"
+      },
+      {
+        "src": "p2JrE6JICKk",
+        "from": 233,
+        "counts": 8,
+        "move": "Criss cross"
+      },
+      {
+        "src": "p2JrE6JICKk",
+        "from": 249,
+        "counts": 8,
+        "move": "Criss cross variation"
+      },
+      {
+        "src": "p2JrE6JICKk",
+        "from": 273,
+        "counts": 8,
+        "move": "V-step"
+      },
+      {
+        "src": "p2JrE6JICKk",
+        "from": 57,
+        "counts": 8,
+        "move": "Running man and kick"
+      }
+    ],
+    "method": "Video motion capture: NLF body pose per frame, floor-aligned and retargeted to the canonical rig, resampled on the soundtrack's beat grid (scripts/mocap).",
+    "license": "Derived from the listed videos for local, noncommercial use. NLF model weights are released for noncommercial research. Choreography belongs to the dancers.",
+    "bundledSha256": "6e27d38258697a27729f01785917ea07803d9c4cf39da9d5e7d4670dd60cf37d"
+  },
+  {
+    "id": "solo-charleston",
+    "label": "Solo Charleston",
+    "energy": 0.85,
+    "family": "footwork",
+    "file": "captured-dances/solo-charleston.json",
+    "source": [
+      "https://www.youtube.com/watch?v=GH79MhBHN5s"
+    ],
+    "credits": [
+      "JazzyFeet: 20s Charleston Dance - \"Black Bottom\""
+    ],
+    "duration": 48.32,
+    "sha256": "847cb6a805fc845db85a0386fa8f11196122b1b846f31d2f5aaf5a90fd171ecf",
+    "routine": true,
+    "counted": true,
+    "tempo": 114,
+    "counts": 96,
+    "blocks": [
+      {
+        "src": "GH79MhBHN5s",
+        "from": 16,
+        "counts": 48
+      },
+      {
+        "src": "GH79MhBHN5s",
+        "from": 136,
+        "counts": 48
+      }
+    ],
+    "method": "Video motion capture: NLF body pose per frame, floor-aligned and retargeted to the canonical rig, resampled on the soundtrack's beat grid (scripts/mocap).",
+    "license": "Derived from the listed videos for local, noncommercial use. NLF model weights are released for noncommercial research. Choreography belongs to the dancers.",
+    "bundledSha256": "263b9c402fa7b1d9a1138fe9d197996a4ff67ae7e7e1e73f24b0719f22de76b0"
+  },
+  {
+    "id": "afro-steps",
+    "label": "Afro steps",
+    "energy": 0.8,
+    "family": "footwork",
+    "file": "captured-dances/afro-steps.json",
+    "source": [
+      "https://www.youtube.com/watch?v=Np4hUKc9amo"
+    ],
+    "credits": [
+      "Mubanga Studios: MY TOP 8 AFRO DANCE MOVES/STEPS"
+    ],
+    "duration": 48.32,
+    "sha256": "76e75f54d70b73b77b8a9423dc148d6e2ee8656735fe9abd23c7474cc7f66384",
+    "routine": true,
+    "counted": true,
+    "tempo": 114,
+    "counts": 96,
+    "blocks": [
+      {
+        "src": "Np4hUKc9amo",
+        "from": 12,
+        "counts": 80
+      },
+      {
+        "src": "Np4hUKc9amo",
+        "from": 12,
+        "counts": 16,
+        "mirror": true
+      }
+    ],
+    "method": "Video motion capture: NLF body pose per frame, floor-aligned and retargeted to the canonical rig, resampled on the soundtrack's beat grid (scripts/mocap).",
+    "license": "Derived from the listed videos for local, noncommercial use. NLF model weights are released for noncommercial research. Choreography belongs to the dancers.",
+    "bundledSha256": "90997469ea7b56a0d84745439270edf4ce87254f1e3a21de67aeb20314644f0f"
+  },
+  {
+    "id": "disco-floor",
+    "label": "Disco floor",
+    "energy": 0.75,
+    "family": "footwork",
+    "file": "captured-dances/disco-floor.json",
+    "source": [
+      "https://www.youtube.com/watch?v=r-q8cefnHZ8"
+    ],
+    "credits": [
+      "Disco Dance: Disco inferno- The Tramps | DiscoDance  (Coreografia 70.80) Dance Video"
+    ],
+    "duration": 48.32,
+    "sha256": "11b1111490ffcd34c7c372cafef8d167e76f020f7735e57b6e0a433deb5b3715",
+    "routine": true,
+    "counted": true,
+    "tempo": 130,
+    "counts": 96,
+    "blocks": [
+      {
+        "src": "r-q8cefnHZ8",
+        "from": 48,
+        "counts": 96,
+        "yaw": -15
+      }
+    ],
+    "method": "Video motion capture: NLF body pose per frame, floor-aligned and retargeted to the canonical rig, resampled on the soundtrack's beat grid (scripts/mocap).",
+    "license": "Derived from the listed videos for local, noncommercial use. NLF model weights are released for noncommercial research. Choreography belongs to the dancers.",
+    "bundledSha256": "3604c88a3c230db580254ea73b1ebef719828e0631424ad98c0f336e1cfefe8e"
+  },
+  {
+    "id": "funk-locking",
+    "label": "Funk locking",
+    "energy": 0.8,
+    "family": "hits",
+    "file": "captured-dances/funk-locking.json",
+    "source": [
+      "https://www.youtube.com/watch?v=KwTf99PptJQ"
+    ],
+    "credits": [
+      "Wesley Grainger: Michelle Oppenshaw Locking Freestyle Solo - Locking4Life - Bruno Mars Uptown Funk"
+    ],
+    "duration": 48.32,
+    "sha256": "188b648da460c5a1074a35530ba28a28aab44d19e8e6d8c92008d8ace0f495d7",
+    "routine": true,
+    "counted": true,
+    "tempo": 115,
+    "counts": 96,
+    "blocks": [
+      {
+        "src": "KwTf99PptJQ",
+        "from": 56,
+        "counts": 80
+      },
+      {
+        "src": "KwTf99PptJQ",
+        "from": 96,
+        "counts": 16,
+        "mirror": true
+      }
+    ],
+    "method": "Video motion capture: NLF body pose per frame, floor-aligned and retargeted to the canonical rig, resampled on the soundtrack's beat grid (scripts/mocap).",
+    "license": "Derived from the listed videos for local, noncommercial use. NLF model weights are released for noncommercial research. Choreography belongs to the dancers.",
+    "bundledSha256": "032bae57a6bb0aea3a292c8300c9d9a69e2dd55a0a2b2eab774866b8c3e0863d"
+  },
+  {
+    "id": "toprock",
+    "label": "Toprock",
+    "energy": 0.85,
+    "family": "footwork",
+    "file": "captured-dances/toprock.json",
+    "source": [
+      "https://www.youtube.com/watch?v=P2bS_s55Xz4"
+    ],
+    "credits": [
+      "Simply Swagg Dance Studio aka FreshFactory Toronto: Toprock Choreography | Volume 1 | Simply Swagg Dance Studio"
+    ],
+    "duration": 48.32,
+    "sha256": "146caace7e6cf9e59baf55b0fe2cd482c5248c0ecc22eaf02d4c998c3ed46c9f",
+    "routine": true,
+    "counted": true,
+    "tempo": 120,
+    "counts": 96,
+    "blocks": [
+      {
+        "src": "P2bS_s55Xz4",
+        "from": 48,
+        "counts": 40
+      },
+      {
+        "src": "P2bS_s55Xz4",
+        "from": 104,
+        "counts": 32
+      },
+      {
+        "src": "P2bS_s55Xz4",
+        "from": 48,
+        "counts": 24,
+        "mirror": true
+      }
+    ],
+    "method": "Video motion capture: NLF body pose per frame, floor-aligned and retargeted to the canonical rig, resampled on the soundtrack's beat grid (scripts/mocap).",
+    "license": "Derived from the listed videos for local, noncommercial use. NLF model weights are released for noncommercial research. Choreography belongs to the dancers.",
+    "bundledSha256": "19b2379cf1275e9608aec3d3f9e760b387f1964a8a0d7afa9ea5af9e615a8c9c"
   }
 ]

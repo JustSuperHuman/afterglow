@@ -3,7 +3,7 @@ import { detectStructure, frameLatency, pickOnsets, vocalPresence, vocalSegments
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const percentile = (values, p) => { const sorted = Array.from(values).sort((a, b) => a - b); return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] || 0; };
 
-function fft(real, imag) {
+export function fft(real, imag) {
   const n = real.length;
   for (let i = 1, j = 0; i < n; i++) {
     let bit = n >> 1;
@@ -217,14 +217,17 @@ export function plan(data, bpm = data.bpm, offset = data.offset) {
 }
 
 export function sampleAt(data, time, lookahead = 8) {
-  const t = clamp(time, 0, data.duration), position = t / data.dt, i = Math.min(data.energy.length - 1, Math.floor(position));
+  // Live input keeps only its recent frames; `frameStart` is the first one kept.
+  const t = clamp(time, 0, data.duration), position = t / data.dt - (data.frameStart ?? 0), i = Math.max(0, Math.min(data.energy.length - 1, Math.floor(position)));
   const fraction = clamp(position - i), read = series => series ? (series[i] || 0) * (1 - fraction) + (series[Math.min(i + 1, series.length - 1)] || 0) * fraction : 0;
   const phrase = data.phrases.find(p => t >= p.start && t < p.end) || data.phrases.at(-1);
   const section = data.sections.find(s => t >= s.start && t < s.end) || data.sections.at(-1);
   const nextCue = data.cues.find(c => c.time > t);
   const lastCue = data.cues.findLast(c => c.time <= t);
   let beatPosition = (t - data.offset) * data.bpm / 60;
-  if (data.beats?.length > 1) {
+  // Live input: a continuously steered beat clock rather than a beat list.
+  if (data.clock) beatPosition = data.clock.k0 + (t - data.clock.t0) / data.clock.period;
+  else if (data.beats?.length > 1) {
     let lo = 0, hi = data.beats.length - 1;
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (data.beats[mid].time <= t) lo = mid; else hi = mid; }
     const a = data.beats[lo], b = data.beats[hi], width = b.time - a.time, u = (t - a.time) / width;

@@ -1,13 +1,14 @@
 import { _electron as electron } from 'playwright';
+import { dancerWindow, loadSong } from './app-windows.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;
 await mkdir('artifacts/rigs/previews',{recursive:true});
 const app=await electron.launch({args:['.','--verify'],env,timeout:60000});
 try {
- const page=await app.firstWindow();
+ const page=await dancerWindow(app);
  await page.waitForFunction(()=>window.__afterglow?.stage?.model,null,{timeout:60000});
  await page.evaluate(()=>window.__afterglow.stage.ready);
- await page.locator('#demo').click();await page.waitForFunction(()=>window.__afterglow.getAnalysis(),null,{timeout:120000});
+ await loadSong(page);await page.waitForFunction(()=>window.__afterglow.getAnalysis(),null,{timeout:120000});
  await page.setViewportSize({width:600,height:800});
  await page.evaluate(()=>{
   const style=document.createElement('style');style.textContent='body *{visibility:hidden!important}#stage-shell,#stage-shell canvas{visibility:visible!important}html,body{overflow:hidden!important;background:transparent!important}#stage-shell{position:fixed!important;inset:0!important;width:600px!important;height:800px!important;max-height:none!important;z-index:9999;border:0;border-radius:0;background:transparent!important}#stage-shell>:not(#stage){display:none!important}#stage-shell:after{display:none!important}';document.head.append(style);

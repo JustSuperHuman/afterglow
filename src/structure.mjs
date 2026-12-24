@@ -4,8 +4,22 @@
 import { clamp } from './analysis.mjs';
 
 export const quantile = (values, p) => {
-  const sorted = Array.from(values).filter(Number.isFinite).sort((a, b) => a - b);
-  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(sorted.length * p)))] ?? 0;
+  // Select the one ranked value rather than sorting them all: live input takes
+  // thirty of these every second, between two frames of dancing.
+  const list = new Float64Array(values); let n = 0;
+  for (let i = 0; i < list.length; i++) if (Number.isFinite(list[i])) list[n++] = list[i];
+  if (!n) return 0;
+  const k = Math.min(n - 1, Math.max(0, Math.floor(n * p)));
+  for (let lo = 0, hi = n - 1; lo < hi;) {
+    const pivot = list[(lo + hi) >> 1]; let i = lo, j = hi;
+    while (i <= j) {
+      while (list[i] < pivot) i++;
+      while (list[j] > pivot) j--;
+      if (i <= j) { const held = list[i]; list[i++] = list[j]; list[j--] = held; }
+    }
+    if (k <= j) hi = j; else if (k >= i) lo = i; else break;
+  }
+  return list[k];
 };
 const mean = (values, a, b) => { let sum = 0, n = 0; for (let i = Math.max(0, a); i < Math.min(values.length, b); i++) { sum += values[i]; n++; } return n ? sum / n : 0; };
 const boxcar = (values, radius) => {

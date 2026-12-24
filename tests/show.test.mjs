@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planShow, sampleShow, worlds, colorCycle } from '../src/show.mjs';
+import { planShow, sampleShow, worlds, retroWorlds, journeys, colorCycle } from '../src/show.mjs';
 
 const track = () => ({ bpm: 120, offset: .12, duration: 128, cues: [{ type: 'impact', time: 32.12, strength: .9 }, { type: 'impact', time: 80.12, strength: .8 }], phrases: Array.from({ length: 16 }, (_, i) => ({ start: i * 8, end: (i + 1) * 8, kind: ['intro', 'groove', 'build', 'build', 'drop', 'drop', 'groove', 'break', 'groove', 'build', 'drop', 'drop', 'groove', 'break', 'groove', 'outro'][i], energy: i === 15 ? .04 : .7 })) });
 
-test('show covers six worlds with no neighboring repeats and repeatable seeks', () => {
+test('show covers every world with no neighboring repeats and repeatable seeks', () => {
   const data = track(), plan = planShow(data);
   assert.deepEqual(plan, planShow(data));
   assert.equal(new Set(plan.scenes.map(s => s.world)).size, worlds.length);
@@ -49,4 +49,23 @@ test('color cycles are continuous at phrase boundaries, reproducible, and option
     assert.equal(colorCycle(beat, 'locked'), 0);
     assert.ok(colorCycle(beat, mode, true) < colorCycle(beat, mode));
   }
+});
+
+test('retro worlds are accents: drops reach them, most phrases stay classic', () => {
+  const plan = planShow(track()), retro = plan.scenes.filter(s => retroWorlds.includes(s.world));
+  assert.ok(retro.length >= 2 && retro.length <= plan.scenes.length / 3);
+  assert.ok(retro.some(s => s.kind === 'drop'));
+});
+
+test('single-family journeys keep scene timing and stay inside their family', () => {
+  const plan = planShow(track());
+  for (const [name, family] of [['auto-classic', [0, 1, 2, 3, 4, 5]], ['auto-retro', retroWorlds]]) {
+    for (let t = 0; t < 128; t += .37) {
+      const state = sampleShow(plan, t, name), base = sampleShow(plan, t);
+      assert.ok(family.includes(state.world) && family.includes(state.previous));
+      assert.equal(state.mix, base.mix);
+      assert.deepEqual(state.active, base.active);
+    }
+  }
+  assert.equal(Object.keys(journeys)[0], 'auto');
 });

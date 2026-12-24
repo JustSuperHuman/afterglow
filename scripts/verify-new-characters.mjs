@@ -1,5 +1,6 @@
-import { motionCatalog } from '../src/motions.mjs';
+import { moveCatalog } from '../src/moves.mjs';
 import { _electron as electron } from 'playwright';
+import { dancerWindow, loadSong } from './app-windows.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
@@ -7,10 +8,10 @@ await mkdir('artifacts/new-characters', { recursive: true });
 const app = await electron.launch({ args: ['.', '--verify'], env });
 const errors = [], results = [];
 try {
-  const page = await app.firstWindow(); page.on('pageerror', e => errors.push(e.message));
+  const page = await dancerWindow(app); page.on('pageerror', e => errors.push(e.message));
   await page.waitForFunction(() => window.__afterglow?.stage?.model);
   await page.evaluate(() => window.__afterglow.stage.ready);
-  await page.locator('#demo').click(); await page.waitForFunction(() => window.__afterglow.getAnalysis());
+  await loadSong(page); await page.waitForFunction(() => !window.__afterglow.isLive() && window.__afterglow.getAnalysis());
   await page.setViewportSize({ width: 500, height: 700 });
   await page.evaluate(() => {
     const style=document.createElement('style');
@@ -20,6 +21,7 @@ try {
   });
   for (const id of (process.env.AFTERGLOW_NEW_CHARACTERS?.split(',') ?? ['grace', 'leon'])) {
     await page.evaluate(id => window.__afterglow.stage.loadCharacter(id), id);
+    await page.waitForFunction(() => !window.__afterglow.isLive() && window.__afterglow.getAnalysis());
     const stats = await page.evaluate(() => {
       const { stage, getAnalysis, sampleAt } = window.__afterglow;
       let skinned = 0, textured = 0, vertices = 0;
@@ -32,12 +34,13 @@ try {
       }
       return { id: stage.characterId, bones: stage.rig.size, clips: stage.actions.length, skinned, textured, vertices, minimumFoot, finite: poses.every(p => p.every(Number.isFinite)), movement: Math.max(...poses[0].map((v, i) => Math.abs(v - poses[3][i]))) };
     });
-    assert.equal(stats.clips, motionCatalog.length); assert.ok(stats.skinned > 0); if(id !== 'hornet') assert.ok(stats.textured > 0); assert.ok(stats.finite); assert.ok(stats.movement > .05); assert.ok(stats.minimumFoot > -.08);
+    assert.equal(stats.clips, moveCatalog.length); assert.ok(stats.skinned > 0); if(id !== 'hornet') assert.ok(stats.textured > 0); assert.ok(stats.finite); assert.ok(stats.movement > .05); assert.ok(stats.minimumFoot > -.08);
     for (const time of [3, 40, 70]) {
       await page.evaluate(time => window.__afterglow.audio.seek(time), time);
       await page.waitForTimeout(120);
       await page.screenshot({ path: `artifacts/new-characters/${id}-${time}.png`, omitBackground: true });
-      if (time === 3) await page.screenshot({ path: `assets/public/models/thumbs/${id}.png`, omitBackground: true });
+      // Gallery pictures are only redrawn on request: `--thumbs`.
+      if (time === 3 && process.argv.includes('--thumbs')) await page.screenshot({ path: `assets/public/models/thumbs/${id}.png`, omitBackground: true });
     }
     results.push(stats); console.log(JSON.stringify(stats));
   }

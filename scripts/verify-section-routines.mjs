@@ -1,12 +1,13 @@
 import { _electron as electron } from 'playwright';
+import { dancerWindow, loadSong } from './app-windows.mjs';
 import { writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { motionCatalog } from '../src/motions.mjs';
+import { moveCatalog } from '../src/moves.mjs';
 const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
 const app = await electron.launch({ args: ['.', '--verify'], env });
 const errors = [], results = [], songs = [];
 try {
-  const page = await app.firstWindow();
+  const page = await dancerWindow(app);
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.waitForFunction(() => window.__afterglow?.stage?.model, null, { timeout: 60000 });
@@ -22,7 +23,7 @@ try {
       const joints = [...stage.rig.entries()].filter(([key]) => /^(hips|spine[12]?|head|neck|left(arm|forearm|upleg|leg|foot)|right(arm|forearm|upleg|leg|foot))$/.test(key));
       const reports = [];
       for (const [motion, profile] of director.profiles.entries()) {
-        if (!profile.routine && profile.collection !== 'playful-martial') continue;
+        if (!profile.routine) continue;
         director.sequence = [{ index: 0, motion, upper: motion, upperPhase: 0, upperWeight: 0, phase: 0, startBeat: 0, endBeat: profile.beats, nativeBeats: profile.beats, upperBeats: profile.beats, rate: 1, groove: 0, hold: 0, facing: 0, role: 'drive', pace: 1, label: profile.label, combo: 'Full take', routine: true }];
         const snapshot = time => {
           director.update(time, { beatPosition: time * 2, motionEnergy: 1, bass: 0, treble: 0 }, options);
@@ -56,8 +57,8 @@ try {
   await page.evaluate(() => window.__afterglow.stage.loadCharacter('debbie'));
   for (const track of (process.env.AFTERGLOW_VERIFY_TRACKS?.split(',') ?? ['0ociyIXY5cA', 'FNbh2mRdyUs', 'tNHXDNaNqsU'])) {
     await page.evaluate(() => { window.__sectionPreviousAnalysis = window.__afterglow.getAnalysis(); });
-    await page.locator('#demo-track').selectOption(track); await page.locator('#demo').click();
-    await page.waitForFunction(() => window.__afterglow.getAnalysis() !== window.__sectionPreviousAnalysis && window.__afterglow.getAnalysis()?.choreography?.length, null, { timeout: 90000 });
+    await loadSong(page, track);
+    await page.waitForFunction(() => !window.__afterglow.isLive() && window.__afterglow.getAnalysis() !== window.__sectionPreviousAnalysis && window.__afterglow.getAnalysis()?.choreography?.length, null, { timeout: 90000 });
     const song = await page.evaluate(() => {
       const { stage, getAnalysis, sampleAt } = window.__afterglow, data = getAnalysis();
       const options = { style: stage.settings.danceStyle, complexity: stage.settings.complexity, fluidity: stage.settings.fluidity, pace: stage.settings.dancePace, jointSync: stage.settings.jointSync };
@@ -72,9 +73,9 @@ try {
         });
         previous = pose;
       }
-      return { bpm: data.bpm, duration: data.duration, maximumAngularStep, maximum, nearby: stage.director.sequence.filter(s => maximum && s.start < maximum.time + 3 && s.end > maximum.time - 3), martial: stage.director.sequence.filter(s => stage.director.profiles[s.motion].family === 'martial').map(s => ({ label: s.label, start: s.start, end: s.end })), playful: [...new Set(stage.director.sequence.filter(s => stage.director.profiles[s.motion].collection === 'playful-martial').map(s => s.label))], routines: stage.director.sequence.filter(s => s.routine).map(s => ({ label: s.label, start: s.start, end: s.end, counts: s.endBeat - s.startBeat })) };
+      return { bpm: data.bpm, duration: data.duration, maximumAngularStep, maximum, nearby: stage.director.sequence.filter(s => maximum && s.start < maximum.time + 3 && s.end > maximum.time - 3), routines: stage.director.sequence.filter(s => s.routine).map(s => ({ label: s.label, start: s.start, end: s.end, counts: s.endBeat - s.startBeat })) };
     });
-    songs.push({ track, ...song }); console.log(JSON.stringify({ track, bpm: song.bpm, duration: song.duration, maximumAngularStep: song.maximumAngularStep, martial: song.martial, playful: song.playful, routines: song.routines }));
+    songs.push({ track, ...song }); console.log(JSON.stringify({ track, bpm: song.bpm, duration: song.duration, maximumAngularStep: song.maximumAngularStep, routines: song.routines }));
     assert.ok(song.routines.length > 0, `${track}: no section routines`);
     for (const [i, routine] of song.routines.slice(0, 3).entries()) {
       await page.evaluate(time => window.__afterglow.audio.seek(time), routine.start + (routine.end - routine.start) * .35);
@@ -86,8 +87,8 @@ try {
   assert.deepEqual(errors, []);
   for (const song of songs) assert.ok(song.maximumAngularStep < .45, `${song.track}: transition snap ${song.maximumAngularStep}`);
   for (const result of results) {
-    assert.equal(result.clips, motionCatalog.length);
-    assert.equal(result.routines.length, motionCatalog.filter(m => m.routine || m.collection === 'playful-martial').length);
+    assert.equal(result.clips, moveCatalog.length);
+    assert.equal(result.routines.length, moveCatalog.filter(m => m.routine).length);
     for (const r of result.routines) {
       assert.ok(r.minimumFoot > -.08, `${result.character}/${r.id}: grounding`);
       assert.ok(r.seekError < 1e-6, `${result.character}/${r.id}: seeking`);

@@ -1,4 +1,5 @@
 import { _electron as electron } from 'playwright';
+import { control, dancerWindow, loadSong } from './app-windows.mjs';
 import { stat, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -7,14 +8,13 @@ const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
 const app = await electron.launch({ args: ['.', '--verify'], env });
 const output = path.resolve(`artifacts/buildup-release-${Date.now()}.webm`), errors = [];
 try {
-  const page = await app.firstWindow();
+  const page = await dancerWindow(app);
   page.on('pageerror', error => errors.push(error.message));
   await page.waitForFunction(() => window.__afterglow?.stage?.model);
   await page.evaluate(() => window.__afterglow.stage.ready);
-  await page.locator('#demo').click();
+  await loadSong(page);
   await page.waitForFunction(() => !!window.__afterglow.getAnalysis(), null, { timeout: 90000 });
-  await page.locator('#quality').selectOption('balanced');
-  await page.locator('#fullscreen').click();
+  await control(page, '#quality').selectOption('balanced');
   await page.waitForTimeout(400);
   await app.evaluate(({ dialog }, output) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: output }); }, output);
   const result = await page.evaluate(async () => {
@@ -43,7 +43,6 @@ try {
   });
   assert.ok(result.saved); assert.ok((await stat(output)).size > 100000);
   assert.ok(result.roles.includes('suspense') && result.roles.includes('impact'));
-  await page.locator('#exit-immersive').click();
   await page.screenshot({ path: 'artifacts/choreography-studio.png' });
   await writeFile('artifacts/choreography-preview.json', JSON.stringify({ ...result, output, errors }, null, 2));
   assert.deepEqual(errors, []); console.log(JSON.stringify({ ...result, output }));

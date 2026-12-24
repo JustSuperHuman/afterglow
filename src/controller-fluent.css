@@ -1,0 +1,12 @@
+:root{font-family:Inter,"Segoe UI Variable Text","Segoe UI",sans-serif;background:transparent;color:#eef0fb}
+body{background:radial-gradient(ellipse at top right,#727ac51c,transparent 70%),#22232eeb;min-height:100vh}
+.panel-caption{border-color:#ffffff12;background:#ffffff03;color:#e4e8f7}.panel-caption i{background:#bcd7ff}.panel-caption b{color:#909cb6}
+button{border:1px solid #ffffff17;background:linear-gradient(#ffffff0a,#ffffff04);border-radius:6px;color:#dce4f7;box-shadow:inset 0 1px #ffffff09;transition:background .14s}
+button:hover{background:#ffffff12}button:focus-visible,input:focus-visible{outline-color:#c0dcff}
+.panel-heading{color:#909eb9}.panel-heading #panel-status{color:#afbbd3}h1{font-weight:600;font-size:18px}
+.panel-times,.panel-times span{font-family:inherit;font-variant-numeric:tabular-nums;color:#acbad4}
+.panel-primary{background:#bbd9ff;color:#20334f;border-color:#d2e6ff66}.panel-primary:hover{background:#cee4ff}
+.panel-transport [aria-pressed=true]{color:#d7e7ff;border-color:#a9c9ff66;background:#bcd6ff15}
+input[type=range]{accent-color:#bcd8ff}.panel-volume{color:#b4bfd6}.panel-volume output{font-family:inherit;font-variant-numeric:tabular-nums}
+.panel-scene{border-color:#ffffff12}.panel-hint{color:#94a0b9}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

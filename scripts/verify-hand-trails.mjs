@@ -1,4 +1,5 @@
 import {_electron as electron} from 'playwright';
+import { addDancer, control, dancerWindow, loadSong, setView } from './app-windows.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;
@@ -6,27 +7,24 @@ const app=await electron.launch({args:['.','--verify'],env});
 await mkdir('artifacts/hand-trails',{recursive:true});
 const errors=[];
 try{
- const first=await app.firstWindow();first.on('pageerror',e=>errors.push(e.message));
+ const first=await dancerWindow(app);first.on('pageerror',e=>errors.push(e.message));
  await first.waitForFunction(()=>window.__afterglow?.stage?.model);await first.evaluate(()=>window.__afterglow.stage.ready);
- await first.locator('#demo').click();await first.waitForFunction(()=>window.__afterglow.getAnalysis());
+ await loadSong(first);await first.waitForFunction(()=>window.__afterglow.getAnalysis()&&!window.__afterglow.isLive());
  await first.evaluate(()=>window.__afterglow.stage.loadCharacter('grace'));
- await first.locator('#overlay-open').click();const opened=app.waitForEvent('window');await first.locator('#overlay-add-dancer').click();const second=await opened;
- second.on('pageerror',e=>errors.push(e.message));await second.waitForFunction(()=>window.__afterglow?.stage?.characterId==='arissa'&&window.__afterglow.getAnalysis());
- await second.locator('#overlay-character').selectOption('leon');await second.waitForFunction(()=>window.__afterglow.stage.characterId==='leon');
- for(const page of [first,second]){
-  assert.ok(await page.locator('#overlay-hand-trails').isChecked());
-  await page.locator('#overlay-content').selectOption('performer');
- }
- await second.locator('#overlay-hand-trails').uncheck();assert.ok(await first.locator('#overlay-hand-trails').isChecked());
+ await setView(first, 'desktop');const second = await addDancer(app, first, 'leon');
+ second.on('pageerror',e=>errors.push(e.message));await second.waitForFunction(()=>window.__afterglow?.stage?.model&&window.__afterglow.getAnalysis());
+ assert.ok(await control(first, '#overlay-hand-trails').isChecked());
+ // The trails and what shows around the dancer are separate choices, and both dancers follow them.
+ await control(first, '#overlay-hand-trails').uncheck();
  for(const mode of ['soft','scene','performer']){
-  await second.locator('#overlay-content').selectOption(mode);assert.equal(await second.locator('#overlay-hand-trails').isChecked(),false);
-  assert.equal(await second.evaluate(()=>window.__afterglow.stage.overlayHandTrails),false);
+  await control(first, '#overlay-content').selectOption(mode);assert.equal(await control(first, '#overlay-hand-trails').isChecked(),false);
+  for(const page of [first,second])await page.waitForFunction(mode=>{const s=window.__afterglow.stage;return !s.overlayHandTrails&&s.overlayPerformerOnly===(mode==='performer')&&s.overlaySoftExplosions===(mode==='soft');},mode);
  }
- await second.locator('#overlay-hand-trails').check();await first.locator('#overlay-stagger').check();
- await first.locator('#overlay-clean').click();
+ await control(first, '#overlay-hand-trails').check();await second.waitForFunction(()=>window.__afterglow.stage.overlayHandTrails);await control(first, '#second-stagger').check();
+ await control(first, '#lock-dancer').check();
  const reports=[];
  for(const page of [first,second]){
-  await page.waitForFunction(()=>document.documentElement.classList.contains('overlay-clean'));
+  await page.waitForFunction(()=>document.documentElement.classList.contains('dancer-locked'));
   const report=await page.evaluate(()=>{
    const {stage:s,sampleAt,getAnalysis}=window.__afterglow;
    s.settings.camera='locked';s.settings.layers.foreground=false;
@@ -54,5 +52,5 @@ try{
   assert.ok(report.active);assert.ok(report.changed>10,JSON.stringify(report));assert.ok(report.isolated>5,JSON.stringify(report));
   assert.equal(report.badAlpha,0);assert.ok(report.tips.every(d=>d<1e-7));assert.ok(report.stable&&report.seekReset&&report.cleanLighting&&report.otherEffectsHidden);assert.equal(report.glError,0);reports.push(report);
  }
- assert.deepEqual(errors,[]);await writeFile('artifacts/hand-trails/results.json',JSON.stringify({reports,independentToggle:true,presetChoicePreserved:true,cleanCapture:true,errors},null,2));console.log(JSON.stringify({reports,errors}));
+ assert.deepEqual(errors,[]);await writeFile('artifacts/hand-trails/results.json',JSON.stringify({reports,bothDancersFollow:true,presetChoicePreserved:true,cleanCapture:true,errors},null,2));console.log(JSON.stringify({reports,errors}));
 }finally{await app.close();}

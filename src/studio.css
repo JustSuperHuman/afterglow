@@ -9,3 +9,11 @@
 
 /* Local music remains reachable beside the shared song picker. */
 .demo-controls .song-picker{display:flex;flex-direction:column;gap:5px;min-width:0}.song-buttons{display:flex;flex-direction:column;gap:5px}.song-buttons .button{height:29px;font-size:10px}#music-library-status{font-size:9px;color:#a6b9c2;max-width:220px;line-height:1.4}.track-panel .track-copy{flex:1}.demo-controls{align-items:center}@media(max-width:1200px){.demo-controls{flex-direction:row}.demo-controls select{width:160px}.song-buttons .button{width:100%}.track-panel{flex-wrap:wrap}}@media(max-width:600px){.song-picker{flex:1}.demo-controls select{width:100%}}
+
+.finish-toggles{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}.finish-toggles .reduce-motion{margin-top:8px}
+
+/* Live input: source and toggle beside the song picker; drop tools in the timeline legend. */
+.live-controls{display:flex;flex-direction:column;gap:5px;min-width:0}.live-controls .button{height:29px;font-size:10px}#live-toggle.live-on{background:#2b1820;border-color:#b85a7b;color:#ffd3e1}#live-toggle.live-on svg{color:#ff8fb2}
+.live-tools{display:inline-flex;gap:4px;margin:0 8px}.live-tools[hidden]{display:none}.live-tools button{font:inherit;color:#cfe3ea;background:#1a262c;border:1px solid #34464f;border-radius:4px;padding:2px 7px;cursor:pointer}.live-tools button:hover{border-color:#6e8b97}.live-tools kbd{font:inherit;opacity:.65;margin-left:3px}body.live-mode .drop-hint{display:none}
+.strip-gap{display:block;flex:none;height:100%;pointer-events:none}#drop-markers i.pending{opacity:.55}
+@media(max-width:1200px){.live-controls{flex-direction:row}.live-controls select{width:160px}}@media(max-width:600px){.live-controls{width:100%}.live-controls select{flex:1;width:auto}}

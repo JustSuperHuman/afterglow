@@ -1,11 +1,12 @@
 import { _electron as electron } from 'playwright';
+import { dancerWindow, loadSong } from './app-windows.mjs';
 const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
 const app = await electron.launch({ args: ['.', '--verify'], env });
 try {
-  const page = await app.firstWindow();
+  const page = await dancerWindow(app);
   await page.waitForFunction(() => window.__afterglow?.stage?.model, null, { timeout: 60000 });
   await page.evaluate(() => window.__afterglow.stage.ready);
-  await page.locator('#demo').click();
+  await loadSong(page);
   await page.waitForFunction(() => window.__afterglow.getAnalysis()?.choreography?.length, null, { timeout: 90000 });
   await page.evaluate(() => { window.__previewRender = window.__afterglow.stage.render.bind(window.__afterglow.stage); });
   for (const id of ['side-kick', 'roundhouse', 'spinning-back-kick', 'capoeira-kicks', 'ymca', 'chicken-dance', 'ballet-flow']) {

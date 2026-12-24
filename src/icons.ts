@@ -1,0 +1,33 @@
+/** One set of line icons on a 24 grid, shared by the floating controls and the settings. */
+const paths = {
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  dancer: '<circle cx="12" cy="7" r="4"/><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>',
+  dance: '<circle cx="13.5" cy="4" r="2"/><path d="m4.5 10 5.5-2.5L14 10l5-3M10 7.5l-.5 6.5 4 2.5.5 5M9.5 14 6 20.5"/>',
+  look: '<path d="M12 2.5a9.5 9.5 0 0 0 0 19c1 0 1.7-.8 1.7-1.7 0-.5-.2-.8-.5-1.2-.3-.3-.4-.6-.4-1.1 0-1 .7-1.7 1.7-1.7h2c2.9 0 5-2.3 5-5.2 0-4.6-4.2-8.1-9.5-8.1z"/><path d="M7.5 12.5h.01M9 8h.01M14 7h.01M17.5 10h.01" stroke-width="2.6"/>',
+  effects: '<path d="M11 3.5 13 9l5.5 2L13 13l-2 5.5L9 13l-5.5-2L9 9zM19 15.5v5M16.5 18h5"/>',
+  display: '<rect x="2" y="3.5" width="20" height="13.5" rx="2.5"/><path d="M8 21h8M12 17v4"/>',
+  record: '<rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="m16 11 5.2-3.2a.5.5 0 0 1 .8.4v7.6a.5.5 0 0 1-.8.4L16 13"/>',
+  help: '<circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.7-2.8 2.7M12 16.8h.01"/>',
+  play: '<path d="M7.5 5.2v13.6a.8.8 0 0 0 1.2.7l10.9-6.8a.8.8 0 0 0 0-1.4L8.7 4.5a.8.8 0 0 0-1.2.7z" fill="currentColor" stroke="none"/>',
+  pause: '<rect x="6.5" y="5" width="4" height="14" rx="1.3" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.3" fill="currentColor" stroke="none"/>',
+  stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor" stroke="none"/>',
+  next: '<path d="M4.5 6.3v11.4a.7.7 0 0 0 1.1.6l8.9-5.7a.7.7 0 0 0 0-1.2L5.6 5.7a.7.7 0 0 0-1.1.6z" fill="currentColor" stroke="none"/><path d="M18.5 6v12" stroke-width="2.4"/>',
+  previous: '<path d="M19.5 6.3v11.4a.7.7 0 0 1-1.1.6l-8.9-5.7a.7.7 0 0 1 0-1.2l8.9-5.7a.7.7 0 0 1 1.1.6z" fill="currentColor" stroke="none"/><path d="M5.5 6v12" stroke-width="2.4"/>',
+  listen: '<path d="M3 10.5v3M7.5 6.5v11M12 3.5v17M16.5 8v8M21 10.5v3" stroke-width="2"/>',
+  take: '<path d="M17 3.5 20.5 7 17 10.5M3.5 17H7c5.5 0 4.5-10 10-10h3.5M17 13.5l3.5 3.5-3.5 3.5M3.5 7H7c1.6 0 2.6.9 3.4 2.1M13.7 14.9C14.5 16.1 15.5 17 17 17h3.5"/>',
+  repeat: '<path d="m17 2.5 4 4-4 4M3 11.5v-1a4 4 0 0 1 4-4h14M7 21.5l-4-4 4-4M21 12.5v1a4 4 0 0 1-4 4H3"/>',
+  back: '<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M7.5 11V7.5a4.5 4.5 0 0 1 9 0V11"/>',
+  unlock: '<rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M7.5 11V7.5a4.5 4.5 0 0 1 8.7-1.6"/>',
+  stage: '<rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M6 16.5c1.5-1.3 3.6-2 6-2s4.5.7 6 2M12 11.5V8"/>',
+  desktop: '<rect x="2" y="3.5" width="20" height="13.5" rx="2.5"/><path d="M8 21h8M12 17v4"/>',
+  settings: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.7"/><circle cx="8" cy="17" r="2.7"/>',
+  volume: '<path d="M11 5 6.5 9H3v6h3.5l4.5 4zM15 9a4.2 4.2 0 0 1 0 6M17.8 6.3a8 8 0 0 1 0 11.4"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+  add: '<path d="M12 5v14M5 12h14"/>', folder: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2.3 2.5h8.5A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
+  minimize: '<path d="M6 12h12"/>', expand: '<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>', shrink: '<path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/>',
+  person: '<circle cx="12" cy="6" r="3"/><path d="M6 21v-5a6 6 0 0 1 12 0v5"/>', portal: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/>', gem: '<path d="M12 3 5 9l7 12 7-12zM5 9h14"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>', spark: '<path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M6 18l3-3M15 9l3-3"/>',
+  power: '<path d="M12 3v9M17.7 6.3a8.5 8.5 0 1 1-11.4 0"/>',
+};
+export type Icon = keyof typeof paths;
+export const icon = (name: Icon, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;

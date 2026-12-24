@@ -1,18 +1,30 @@
 import { clamp } from './analysis.mjs';
+import { planMoments } from './moments.mjs';
 export { colorCycle } from './colors.mjs';
 
-export const worlds = ['Nebula sanctuary', 'Aurora curtains', 'Hyperspace', 'Neon cathedral', 'Solar eclipse', 'Prism garden'];
+export const worlds = ['Nebula sanctuary', 'Aurora curtains', 'Hyperspace', 'Neon cathedral', 'Black sun', 'Prism garden', 'Outrun horizon', 'Copper bars', 'Plasma arcade', 'Checker tunnel'];
+// The demoscene-era worlds lean retro, so the auto journey uses them as accents.
+export { retroWorlds } from './retro.mjs';
+// Journeys that keep to one family swap each world for its closest relative.
+// The scene timing is unchanged, so crossfades still land on the same beats.
+export const journeys = {
+  auto: { name: 'Changes with the song' },
+  'auto-classic': { name: 'Auto · classic worlds', map: [0, 1, 2, 3, 4, 5, 4, 3, 0, 2] },
+  'auto-retro': { name: 'Auto · retro arcade', map: [8, 7, 9, 7, 6, 8, 6, 7, 8, 9] },
+};
 const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
-const choices = { intro: [0, 1, 5], ambient: [0, 1], break: [1, 5, 0], build: [3, 4, 2], drop: [2, 4, 3, 5], groove: [5, 3, 1, 2], outro: [1, 0, 5] };
+// Retro worlds sit where their motion suits the phrase: swinging copper bars
+// for builds, the outrun grid and tunnel for drops, a sunset outrun to close.
+const choices = { intro: [0, 1, 5], ambient: [0, 1, 8], break: [1, 5, 8, 0], build: [3, 7, 4, 2], drop: [2, 6, 4, 9, 3, 5], groove: [5, 3, 8, 1, 2, 6], outro: [1, 6, 0, 5] };
 
 /** @typedef {{type: string, time: number, duration: number, strength: number, variant: number}} ShowEvent */
-/** @typedef {{scenes: {start: number, world: number, kind: string, transition: number}[], events: ShowEvent[]}} ShowPlan */
+/** @typedef {{scenes: {start: number, world: number, kind: string, transition: number}[], events: ShowEvent[], moments: import('./moments.mjs').Moment[]}} ShowPlan */
 
 // A score, not a frame-triggered emitter. Seeking, export and playback all use
 // the same finite events; there is no particle backlog after a seek.
 /** @returns {ShowPlan} */
 export function planShow(data) {
-  if (!data) return { scenes: [], events: [] };
+  if (!data) return { scenes: [], events: [], moments: [] };
   const period = 60 / data.bpm, scenes = [], events = [];
   const impacts = (data.cues ?? []).filter(c => c.type === 'impact');
   const add = (type, time, duration, strength, variant = 0) => {
@@ -20,10 +32,13 @@ export function planShow(data) {
     events.push({ type, time, duration: Math.min(duration, data.duration - time), strength: clamp(strength), variant });
   };
   let lastWorld = -1;
+  // Each phrase kind walks its own pool, so successive drops (or builds) visit
+  // different worlds instead of repeating whatever the phrase index lands on.
+  const visits = {};
   for (const [i, phrase] of data.phrases.entries()) {
-    const pool = choices[phrase.kind] ?? choices.groove;
-    let world = pool[i % pool.length];
-    if (world === lastWorld) world = pool[(i + 1) % pool.length];
+    const pool = choices[phrase.kind] ?? choices.groove, n = visits[phrase.kind] = (visits[phrase.kind] ?? -1) + 1;
+    let world = pool[n % pool.length];
+    if (world === lastWorld) world = pool[(n + 1) % pool.length];
     // Start drop scenery on its refined impact, rather than an estimated bar.
     const impact = impacts.find(c => Math.abs(c.time - phrase.start) <= period * 4);
     const start = phrase.kind === 'drop' && impact ? impact.time : phrase.start;
@@ -55,7 +70,7 @@ export function planShow(data) {
   });
   scenes.sort((a, b) => a.start - b.start);
   events.sort((a, b) => a.time - b.time);
-  return { scenes, events };
+  return { scenes, events, moments: planMoments(data) };
 }
 
 /** @param {ShowPlan} plan */
@@ -63,8 +78,9 @@ export function sampleShow(plan, time, override = 'auto') {
   let lo = 0, hi = plan.scenes.length;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (plan.scenes[mid].start <= time) lo = mid + 1; else hi = mid; }
   const index = Math.max(0, lo - 1), scene = plan.scenes[index];
-  const fixed = Number(override), world = override !== 'auto' && Number.isInteger(fixed) && fixed >= 0 && fixed < worlds.length ? fixed : scene?.world ?? 0;
-  const previous = override === 'auto' ? plan.scenes[Math.max(0, index - 1)]?.world ?? world : world;
+  const journey = journeys[override], map = journey?.map ?? worlds.map((_, i) => i);
+  const fixed = Number(override), world = !journey && Number.isInteger(fixed) && fixed >= 0 && fixed < worlds.length ? fixed : map[scene?.world ?? 0];
+  const previous = journey ? map[plan.scenes[Math.max(0, index - 1)]?.world ?? scene?.world ?? 0] : world;
   const mix = scene ? smooth((time - scene.start) / Math.max(.01, scene.transition)) : 1;
   const active = plan.events.filter(e => time >= e.time && time < e.time + e.duration).map(e => {
     const progress = (time - e.time) / Math.max(.001, e.duration);

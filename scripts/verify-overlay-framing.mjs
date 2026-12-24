@@ -1,4 +1,5 @@
 import { _electron as electron } from 'playwright';
+import { dancerWindow, loadSong, setView } from './app-windows.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
@@ -6,13 +7,13 @@ await mkdir('artifacts/overlay-framing', { recursive: true });
 const app = await electron.launch({ args: ['.', '--verify'], env });
 const errors = [], reports = [];
 try {
-  const page = await app.firstWindow();
+  const page = await dancerWindow(app);
   page.on('pageerror', e => errors.push(e.message));
   await page.waitForFunction(() => window.__afterglow?.stage?.model);
   await page.evaluate(() => window.__afterglow.stage.ready);
-  await page.locator('#demo').click();
-  await page.waitForFunction(() => window.__afterglow.getAnalysis());
-  await page.locator('#overlay-open').click();
+  await loadSong(page);
+  await page.waitForFunction(() => !window.__afterglow.isLive() && window.__afterglow.getAnalysis());
+  await setView(page, 'desktop');
   for (const [width, height] of [[500, 600], [1000, 600], [300, 900], [900, 300], [220, 220], [1000, 1200]]) {
     await page.evaluate(async ({ width, height }) => {
       const f = (await window.desktop.windowMode()).frame;
@@ -58,7 +59,7 @@ try {
     reports.push(report);
   }
   assert.ok(Math.abs(reports[5].minimumBodyHeight / reports[0].minimumBodyHeight - 2) < .001, 'Doubling container size must double dancer pixel size');
-  await page.locator('#overlay-studio').click();
+  await setView(page, 'stage');
   assert.equal(await page.evaluate(() => window.__afterglow.stage.camera.far), 150);
   assert.deepEqual(errors, []);
   await writeFile('artifacts/overlay-framing/results.json', JSON.stringify({ reports, errors }, null, 2));

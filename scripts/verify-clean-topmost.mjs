@@ -1,22 +1,25 @@
 import {_electron as electron} from 'playwright';
+import {addDancer,control,dancerWindow,loadSong,setView} from './app-windows.mjs';
+// AFTERGLOW_HIDDEN=1 checks stacking and focus only: what the screen shows needs windows that can be seen.
+const hidden=process.env.AFTERGLOW_HIDDEN==='1';
 import assert from 'node:assert/strict';
 import {writeFile,mkdir} from 'node:fs/promises';
 const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;
 const app=await electron.launch({args:['.','--verify'],env});
 await mkdir('artifacts/topmost',{recursive:true});
 try {
- const first=await app.firstWindow();await first.waitForFunction(()=>window.__afterglow?.stage?.model);await first.evaluate(()=>window.__afterglow.stage.ready);
- await first.locator('#demo').click();await first.waitForFunction(()=>window.__afterglow.getAnalysis());
+ const first=await dancerWindow(app);await first.waitForFunction(()=>window.__afterglow?.stage?.model);await first.evaluate(()=>window.__afterglow.stage.ready);
+ await loadSong(first);await first.waitForFunction(()=>!window.__afterglow.isLive() && window.__afterglow.getAnalysis());
  await app.evaluate(({globalShortcut})=>{const register=globalShortcut.register.bind(globalShortcut);globalShortcut.register=(key,callback)=>{globalThis.recoverTopmost=callback;return register(key,callback);};});
- await first.locator('#overlay-open').click();const opened=app.waitForEvent('window');await first.locator('#overlay-add-dancer').click();const second=await opened;
- await second.waitForFunction(()=>window.__afterglow?.stage?.characterId==='arissa'&&window.__afterglow.getAnalysis());
- for(const p of [first,second])await p.locator('#overlay-content').selectOption('performer');
- await first.locator('#overlay-clean').click();
- await second.waitForFunction(()=>document.documentElement.classList.contains('overlay-clean'));
+ await setView(first,'desktop');const second=await addDancer(app,first,'vixen');
+ await second.waitForFunction(()=>window.__afterglow?.stage?.characterId==='vixen'&&window.__afterglow.getAnalysis());
+ await control(first,'#overlay-content').selectOption('performer');await second.waitForFunction(()=>window.__afterglow.stage.overlayPerformerOnly);
+ await control(first,'#lock-dancer').check();
+ await second.waitForFunction(()=>document.documentElement.classList.contains('dancer-locked'));
  const frameRects=await Promise.all([first,second].map(p=>p.evaluate(()=>window.desktop.windowMode()).then(s=>s.frame)));
  await app.evaluate(async({BrowserWindow,screen},frames)=>{
   globalThis.frameRects=frames;
-  globalThis.dancers=BrowserWindow.getAllWindows().sort((a,b)=>a.id-b.id);
+  globalThis.dancers=BrowserWindow.getAllWindows().filter(w=>!/controls=1|about:blank/.test(w.webContents.getURL())).sort((a,b)=>a.id-b.id);
   const display=screen.getDisplayMatching(dancers[0].getBounds());
   globalThis.cover=new BrowserWindow({...display.workArea,frame:false,backgroundColor:'#208060',webPreferences:{sandbox:true}});
   await cover.loadURL('data:text/html,<html style="background:%23208060"><body>Capture foreground test</body></html>');
@@ -44,14 +47,14 @@ try {
   for(const [i,w] of report.dancers.entries()){
    await writeFile(`artifacts/topmost/${mode}-${i+1}.png`,Buffer.from(w.png,'base64'));delete w.png;
    assert.equal(w.top,true);assert.equal(w.focusable,false);assert.equal(w.focused,false);
-   assert.ok(w.nonBackground>1000&&w.nonBackground<w.total*.5,`${mode}: dancer ${i+1} is covered or transparency failed: ${JSON.stringify(w)}`);
+   if(!hidden)assert.ok(w.nonBackground>1000&&w.nonBackground<w.total*.5,`${mode}: dancer ${i+1} is covered or transparency failed: ${JSON.stringify(w)}`);
   }
-  assert.equal(report.foregroundKeptFocus,true);reports.push({mode,...report});
+  if(!hidden)assert.equal(report.foregroundKeptFocus,true);reports.push({mode,...report});
  }
  await app.evaluate(()=>{cover.destroy();globalThis.recoverTopmost();});
- await first.waitForFunction(()=>!document.documentElement.classList.contains('overlay-clean'));
+ await first.waitForFunction(()=>!document.documentElement.classList.contains('dancer-locked'));
  assert.ok(await app.evaluate(()=>dancers.every(w=>w.isFocusable())));
- await first.locator('#overlay-studio').click();
+ await setView(first,'stage');
  assert.equal(await app.evaluate(()=>dancers[0].isAlwaysOnTop()),false);
  await first.waitForTimeout(500);assert.equal(await app.evaluate(()=>dancers[0].isAlwaysOnTop()),false);
  await writeFile('artifacts/topmost/verification.json',JSON.stringify(reports,null,2));console.log(JSON.stringify(reports));

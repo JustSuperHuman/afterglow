@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, desktopCapturer } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 app.commandLine.appendSwitch('use-angle', 'd3d11');
@@ -15,12 +15,22 @@ if (process.argv.includes('--verify')) {
 }
 let win;
 app.whenReady().then(() => {
-  win = new BrowserWindow({ width: 1600, height: 1000, minWidth: 1000, minHeight: 800, frame: false, transparent: true, resizable: false, backgroundColor: '#00000000', title: 'Afterglow Studio', autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
+  win = new BrowserWindow({ width: 1280, height: 800, minWidth: 640, minHeight: 400, show: false, frame: false, transparent: true, resizable: false, backgroundColor: '#00000000', title: 'Afterglow', autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
+  require('./material.cjs')(win, true);
+  require('./render-visibility.cjs')(win);
   require('./window-mode.cjs')(win);
   require('./music-library.cjs').installMusicLibrary({ app, ipcMain, shell, win });
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', event => event.preventDefault());
-  win.webContents.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
+  // Live input: the studio window may open audio inputs (never cameras), and
+  // capture system audio. Screen capture asks for 'media' with no types and is
+  // then limited by the display handler below to loopback audio for the
+  // studio; the renderer drops the required screen track at once.
+  const studio = wc => wc === win.webContents;
+  win.webContents.session.setPermissionRequestHandler((wc, permission, callback, details) => callback(studio(wc) && permission === 'media' && (details.mediaTypes ?? []).every(type => type === 'audio')));
+  win.webContents.session.setDisplayMediaRequestHandler((request, callback) => {
+    if (!studio(request.frame && require('electron').webContents.fromFrame(request.frame)) || !request.audioRequested) return callback({});
+    desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } }).then(sources => callback(sources[0] ? { video: sources[0], audio: 'loopback' } : {})).catch(() => callback({}));
+  });
   ipcMain.handle('gpu-info', async () => ({ features: app.getGPUFeatureStatus(), info: await app.getGPUInfo('complete') }));
   ipcMain.handle('open-source', async (_event, value) => {
     const url = new URL(value);

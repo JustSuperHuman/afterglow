@@ -29,8 +29,26 @@ test-results/
 /assets/public/motions/*
 !/assets/public/motions/library.json.gz
 !/assets/public/motions/sources.json
+!/assets/public/motions/styles.json.gz
+!/assets/public/motions/captured.bin.gz
+!/assets/public/dances/
+!/assets/icon/
+
+# Editable characters stay local; track the instructions for working on them.
+!/assets/characters/
+/assets/characters/*
+!/assets/characters/README.md
+!/assets/characters/mr-color/
+/assets/characters/mr-color/*
+!/assets/characters/mr-color/README.md
+!/assets/characters/ms-color/
+/assets/characters/ms-color/*
+!/assets/characters/ms-color/README.md
 
 # Old layouts, downloads, and DCC temporary files.
+# Source archives are far over GitHub's 100 MB limit.
+/*.zip
+.ruff_cache/
 /public/
 /reference/
 /MP3s/

@@ -1,77 +1,79 @@
-import './style.css';
+import './ui.css';
+import './stage.css';
+import './settings.css';
 import { persistControls, readPreference, savePreference, savedCharacter } from './preferences';
-import './overlay.css';
-import './studio.css';
+import { FrameClock, Stillness } from './frame-clock';
 import { mountCharacterLibrary } from './character-library';
-import { setupDirectorTabs } from './studio-ui';
+import { mountControls } from './controls';
+import { icon } from './icons';
+import { cap, fill, partColors, sectionColors, Settings, type Pane } from './settings-view';
 import { Stage, palettes } from './stage';
 import { AudioEngine } from './audio';
 import { plan, sampleAt } from './analysis.mjs';
 import { characters, defaultCharacter, thumbnailUrl } from './characters';
 import { demoTracks } from './demos';
-import { setupMusicLibrary } from './music-library';
+import { setupMusicLibrary, split } from './music-library';
+import { framing } from './portrait';
 import { worlds } from './show.mjs';
-import { setupOverlay, type DesktopBridge } from './overlay';
+import { setupDancerWindow, showContent, type ControllerCommand, type DesktopBridge, type SecondDancer, type TransportInfo, type WindowMode } from './overlay';
 import { duetSource } from './duet';
+import { LiveInput, systemSource, type LiveSource } from './live-input';
+import { portable } from './live.mjs';
+import { danceStyles, styleShelves } from './styles.mjs';
+import { moveCatalog } from './moves.mjs';
+import { momentCatalog } from './moments.mjs';
 
 declare global {
   interface Window { desktop?: DesktopBridge; __afterglow: Record<string, unknown> }
 }
-const icons = {
-  play: '<path d="m9 5 11 7-11 7z"/>', pause: '<path d="M8 5v14M16 5v14"/>', upload: '<path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6"/>', expand: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>', music: '<path d="M9 18V5l12-2v13M9 9l12-2"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>', back: '<path d="M5 5v14m14-14L8 12l11 7z"/>', arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>', record: '<circle cx="12" cy="12" r="7"/>', layers: '<path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>', close: '<path d="m6 6 12 12M6 18 18 6"/>', check: '<path d="m5 12 4 4L19 6"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12"/><circle cx="12" cy="12" r="3"/>', bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7z"/>', gear: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>', download: '<path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/>', volume: '<path d="m11 4-6 5H2v6h3l6 5zM15 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14"/>'
-};
-const icon = (name: keyof typeof icons, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
-const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const timeLabel = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 const initialCharacter = characters.find(c => c.id === savedCharacter(characters.map(c => c.id), defaultCharacter.id))!;
-const sectionColors: Record<string, string> = { intro: '#64667f', groove: '#6b8da8', build: '#c3a5ef', drop: '#94ddc5', break: '#777da4', outro: '#686776', ambient: '#696f78' };
 
-$('#app').innerHTML = `
-<header class="topbar"><a class="brand" href="#" aria-label="Afterglow Studio"><span class="brand-mark">a<span>°</span></span><span>afterglow<span class="brand-sub">MOTION STUDIO</span></span></a><nav><span class="nav-active">Studio</span><button id="guide-open">How it works ${icon('arrow', 14)}</button></nav><div class="top-actions"><span class="local-pill"><i></i> LOCAL ENGINE</span><button class="button subtle" id="cast-open">Characters</button><button class="button subtle" id="controls-open">Controls</button><button class="button subtle" id="overlay-open" title="Transparent always-on-top scene">${icon('layers', 15)} Overlay</button><button class="button subtle" id="export-open">${icon('record', 15)} Export video</button><button class="button primary" id="import">${icon('upload', 15)} Import track</button></div></header>
-<main><div class="workspace-heading"><div><span class="eyebrow">YOUR MUSIC. YOUR CAST. YOUR WORLD.</span><h1>Set the stage<span>.</span></h1></div><div class="engine-status"><span class="status-dot"></span><span id="engine-label">Starting render engine</span><button id="gpu-details" class="icon-button" aria-label="GPU diagnostics">${icon('gear', 16)}</button></div></div>
-<div class="workspace"><section class="preview-column"><div class="stage-shell" id="stage-shell"><div id="stage"></div><div class="stage-top"><span class="stage-badge"><i></i> LIVE PREVIEW</span><span id="stage-scene">01 / ULTRAVIOLET</span><button id="fullscreen" class="icon-button" title="Immersive view (F)" aria-label="Immersive view">${icon('expand', 17)}</button></div><div class="stage-corner left"><span class="tiny">PERFORMER 01</span><strong id="performer-name">${initialCharacter.name}</strong><button id="stage-cast" class="stage-cast-button" aria-label="Change performer">Change performer ↗</button><span id="motion-name">Beat-locked · Adaptive choreography</span></div><div class="stage-corner right"><span class="tiny">UP NEXT</span><strong id="next-cue">Waiting for a track</strong><span id="cue-countdown">The whole song. Planned ahead.</span></div><div class="stage-bottom"><span><i class="status-dot"></i><span id="fps">— FPS</span><b> / </b><span id="render-quality">ULTRA</span></span><span id="frame-section">IDLE SCENE</span><span>3D / REALTIME</span></div><button id="exit-immersive" class="button subtle">${icon('close', 15)} Exit immersive</button><div id="drop-overlay">${icon('upload', 40)}<strong>Drop your next performance.</strong><span>MP3, WAV, M4A, OGG or FLAC</span></div></div>
-<div class="track-panel"><div class="track-icon">${icon('music', 22)}</div><div class="track-copy"><strong id="track-name">Your sound. A whole new dimension.</strong><span id="track-subtitle">Drop an audio file, or choose a song below.</span></div><div class="demo-controls"><div class="song-picker"><select id="demo-track" aria-label="Song">${demoTracks.map(track => `<option value="${track.id}">${track.label}</option>`).join('')}</select><span id="music-library-status">Demo songs</span></div><div class="song-buttons"><button class="button subtle" id="demo">Load track ${icon('arrow', 15)}</button><button class="button subtle" id="music-folder">MP3s folder ↗</button></div></div></div>
-<div class="timeline-panel"><div class="timeline-heading"><span class="eyebrow">PERFORMANCE TIMELINE</span><div class="timeline-legend"><i class="legend build"></i> Build <i class="legend drop"></i> Drop <span class="drop-hint" title="Shift+click the waveform to add a drop there, or Shift+click a drop marker to remove it">Shift+click: edit drops</span> <span id="plan-status">No track analyzed</span></div></div><div id="section-strip" class="section-strip"></div><div id="routine-strip" class="routine-strip" aria-label="Choreography combinations"></div><div class="waveform-wrap"><canvas id="waveform" aria-hidden="true"></canvas><div id="drop-markers" aria-hidden="true"></div><input id="seek" type="range" min="0" max="100" step="0.01" value="0" aria-label="Seek through track" disabled/><div id="playhead"></div><div id="timeline-empty">A full-track plan appears here after import</div></div><div class="time-ruler"><span>0:00</span><span id="quarter">—</span><span id="half">—</span><span id="three-quarter">—</span><span id="duration">—</span></div><div class="transport"><div class="transport-left"><button id="restart" class="icon-button" aria-label="Restart track" disabled>${icon('back', 17)}</button><button id="play" class="play-button" aria-label="Play" disabled>${icon('play', 20)}</button><span class="transport-time"><strong id="current-time">0:00</strong><span> / </span><span id="total-time">0:00</span></span></div><div class="beat-dots"><i></i><i></i><i></i><i></i></div><div class="transport-right">${icon('volume', 16)}<input type="range" id="volume" min="0" max="100" value="70" aria-label="Volume"/><button id="loop" class="loop-button" aria-pressed="false" title="Loop track">LOOP</button></div></div></div></section>
-<aside class="director"><div class="director-title"><div>${icon('bolt', 18)}<h2>Creative direction</h2></div><span class="version">01</span></div><div class="director-content"><section class="control-section"><div class="section-heading"><h3>Atmosphere</h3><span>01</span></div><div class="palette-grid color-palettes">${Object.entries(palettes).map(([name, colors]) => `<button class="palette ${name === 'ultraviolet' ? 'active' : ''}" data-palette="${name}" aria-pressed="${name === 'ultraviolet'}"><span class="palette-image" style="background:radial-gradient(ellipse at 35% 30%,${colors[2]}aa,transparent 48%),linear-gradient(135deg,${colors[0]},${colors[1]})"></span><span>${name.charAt(0).toUpperCase() + name.slice(1)}</span></button>`).join('')}</div><div class="select-row"><label for="environment">World</label><select id="environment"><option value="auto">Auto · full-song journey</option>${worlds.map((name, i) => `<option value="${i}">${name}</option>`).join('')}</select></div><div class="select-row"><label for="color-mode">Color changes</label><select id="color-mode"><option value="phrase">Silk palette journey</option><option value="spectrum">Liquid spectrum</option><option value="locked">Fixed palette</option></select></div><div class="select-row"><label for="color-pace">Color flow</label><select id="color-pace"><option value="0.4">Glacial</option><option value="0.75" selected>Slow &amp; smooth</option><option value="1.15">Flowing</option></select></div><label class="range-label" for="effects">Timed effects <output id="effects-value">85%</output></label><input id="effects" type="range" min="0" max="100" value="85"/><span class="small-note" id="show-live">Light sweeps, starbursts and floor echoes, scored to your track.</span><label class="range-label" for="intensity">Energy <output id="intensity-value">75%</output></label><input id="intensity" type="range" min="0" max="100" value="75"/><label class="range-label" for="bloom">Bloom <output id="bloom-value">65%</output></label><input id="bloom" type="range" min="0" max="120" value="65"/></section>
-<section class="control-section"><div class="section-heading"><h3>Choreography</h3><span>02</span></div><div class="performer-card"><div class="performer-avatar"><img id="character-thumb" src="${thumbnailUrl(`thumbs/${initialCharacter.thumbnail ?? `${initialCharacter.id}.png`}`)}" alt=""/></div><div><strong id="character-label">${initialCharacter.name}</strong><span id="character-status">Rigged character · mocap</span></div><button id="model-import" class="icon-button" aria-label="Import animated character" title="Import animated GLB or FBX">${icon('upload', 16)}</button></div><button id="character-browse" class="button character-browse">Choose character <span>${characters.length} models →</span></button><div class="select-row"><label for="camera">Camera</label><select id="camera"><option value="director">Auto director</option><option value="orbit">Slow orbit</option><option value="locked">Locked front</option></select></div><div class="select-row"><label for="lookahead">Look ahead</label><select id="lookahead"><option value="4">4 seconds</option><option value="8" selected>8 seconds</option><option value="16">16 seconds</option></select></div><div class="select-row"><label for="dance-pace">Dance pace</label><select id="dance-pace"><option value="auto">Follow the music</option><option value="half">Half-time</option><option value="full">Full groove</option></select></div><label class="range-label" for="model-lighting">Model lighting <output id="model-lighting-value">100%</output></label><input id="model-lighting" type="range" min="100" max="200" step="5" value="100"/><span class="small-note">Brighten the performers while keeping the scene lighting.</span><div class="select-row"><label for="dance-style">Dance style</label><select id="dance-style"><option value="cinematic">Cinematic combinations</option><option value="street">Street / hip-hop</option><option value="flow">Fluid / lyrical</option><option value="club">Club / footwork</option></select></div><div class="select-row"><label for="backup-dancers">Backup dancers</label><select id="backup-dancers"><option value="off">Off</option><option value="lead">Same as lead</option>${characters.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select></div><label class="reduce-motion" title="Each backup dances and enters two beats after the dancer before them, like Stagger explosions"><input type="checkbox" id="backup-stagger" checked/> Stagger backups · 2 beats each</label><span class="small-note" id="backup-status">Two backups join at the third drop.</span><label class="range-label" for="fluidity">Flow <output id="fluidity-value">85%</output></label><input id="fluidity" type="range" min="0" max="100" value="85"/><label class="range-label" for="complexity">Combined moves <output id="complexity-value">80%</output></label><input id="complexity" type="range" min="0" max="100" value="80"/><label class="range-label" for="joint-sync">Joint beat accents <output id="joint-sync-value">70%</output></label><input id="joint-sync" type="range" min="0" max="100" value="70"/><span class="small-note" id="dance-live">Slows down in quiet sections.</span><div id="choreo-live" class="choreo-live"><div><span id="combo-phase">DIRECTOR</span><span class="choreo-dot"></span></div><strong id="combo-name">Six motifs. Endless combinations.</strong><small id="combo-next">Call, answer, reprise. Grounded in the beat.</small><div class="tension-track"><i id="tension-fill"></i></div></div><button id="dance-import" class="text-button">${icon('upload', 13)} Import Mixamo dance</button><div class="insight"><span>${icon('bolt', 14)}</span><p id="insight">The director reads the entire track before playback, preparing movement and effects for what's coming.</p></div></section>
-<section class="control-section layers-section"><div class="section-heading"><h3>Scene layers</h3><span id="layer-count">5 ACTIVE</span></div>${[['dancer', 'Performer', 'Rigged motion'], ['portal', 'Portal', 'Radial geometry'], ['geometry', 'Orbitals', 'Crystals & light ribbons'], ['atmosphere', 'Atmosphere', 'Six worlds & light fans'], ['foreground', 'Foreground', 'Starbursts, comets & trails']].map(([key, name, desc]) => `<label class="layer-row"><span class="layer-symbol">${icon(key === 'dancer' ? 'eye' : 'layers', 15)}</span><span><strong>${name}</strong><small>${desc}</small></span><input type="checkbox" data-layer="${key}" checked/><span class="switch"></span></label>`).join('')}</section>
-<section class="control-section final-section"><div class="section-heading"><h3>Render & timing</h3><span>04</span></div><div class="select-row"><label for="quality">Quality</label><select id="quality"><option value="balanced">Balanced · 1×</option><option value="high">High · 1.5× + MSAA</option><option value="ultra" selected>Ultra · 2× + MSAA</option></select></div><div class="timing-row"><label>BPM <input id="bpm" type="number" min="40" max="240" step="0.5" value="120" disabled/></label><label>Beat offset <input id="offset" type="number" min="0" max="1.5" step="0.01" value="0" disabled/></label><button id="apply-timing" class="icon-button" aria-label="Apply tempo and beat offset" disabled>${icon('check', 18)}</button></div><span id="bpm-confidence" class="small-note">Tempo is estimated when a track loads.</span><label class="reduce-motion"><input type="checkbox" id="reduce-motion"/> Reduced camera & background motion</label></section></div><div class="director-footer"><i></i> Everything stays on your machine.</div></aside></div><footer class="page-footer"><span>AFTERGLOW STUDIO <b>/</b> MADE OF MUSIC & MOTION</span><span><kbd>SPACE</kbd> Play / pause <kbd>F</kbd> Immersive</span></footer></main>
-<input id="audio-file" type="file" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg" hidden/><input id="model-file" type="file" accept=".glb,.fbx" hidden/><input id="dance-file" type="file" accept=".fbx,.glb" hidden/>
-<div id="loading" class="loading hidden" role="status"><div class="loading-card"><span class="eyebrow">READING THE ROOM. AND THE TRACK.</span><h2 id="loading-title">Planning your performance</h2><p id="loading-message">Decoding audio locally…</p><div class="progress-track"><div id="progress"></div></div><button id="cancel-load" class="text-button">Cancel</button></div></div><div id="toast" class="toast hidden" role="status"></div>
-<dialog id="dialog" aria-labelledby="dialog-tag"><div class="dialog-head"><span class="eyebrow" id="dialog-tag">AFTERGLOW</span><button id="dialog-close" class="icon-button" aria-label="Close dialog">${icon('close')}</button></div><div id="dialog-body"></div></dialog>`;
+// This window is the stage and nothing else. The floating controls and the settings have windows of their own.
+document.querySelector('#app')!.innerHTML = `<h1 class="sr-only">Afterglow</h1><main class="stage-shell" id="stage-shell"><div id="stage"></div><div id="drop-overlay"><strong>Drop it here</strong><span>A song to dance to, or a character to dance</span></div></main>
+<input id="audio-file" type="file" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg" hidden/><input id="model-file" type="file" accept=".glb,.fbx" hidden/><input id="dance-file" type="file" accept=".fbx,.glb" hidden/><div id="toast" class="sr-only" role="status"></div>`;
+const settings = new Settings();
+const $ = <T extends HTMLElement = HTMLElement>(selector: string) => (settings.root.querySelector<T>(selector) ?? document.querySelector<T>(selector))!;
+const all = <T extends HTMLElement = HTMLElement>(selector: string) => settings.root.querySelectorAll<T>(selector);
 
 let stage: Stage;
-try { stage = new Stage($('#stage'), initialCharacter.id); } catch (error) { $('#engine-label').textContent = 'GPU unavailable'; $('#stage').innerHTML = '<div class="stage-error">WebGL 2 could not start. Enable hardware acceleration and restart Afterglow.</div>'; throw error; }
+try { stage = new Stage($('#stage'), initialCharacter.id); } catch (error) { $('#stage').innerHTML = '<div class="stage-error">WebGL 2 could not start. Turn on hardware acceleration and restart Afterglow.</div>'; throw error; }
 const audio = new AudioEngine();
-let analysis: any, loadingId = 0, worker: Worker | undefined, toastTimer: ReturnType<typeof setTimeout>, loop = false;
+const stillness = new Stillness();
+let analysis: any, loadingId = 0, worker: Worker | undefined, loop = false;
 let recording: MediaRecorder | undefined, recordChunks: Blob[] = [], recordingStart = 0;
-let loadedName = '', importBusy = false, trackKey = '';
+let loadedName = '', pendingName = '', importBusy = false, trackKey = '';
 let preferenceErrorShown = false;
 document.addEventListener('preference-save-error', () => { if (!preferenceErrorShown) { preferenceErrorShown = true; toast('Settings could not be saved. Check available disk space.'); } });
-const toast = (message: string) => { $('#toast').textContent = message; $('#toast').classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.add('hidden'), 6000); };
-const setText = (id: string, value: string) => { const el = $(id); if (el.textContent !== value) el.textContent = value; };
-const modal = (tag: string, html: string) => { $('#dialog-tag').textContent = tag; $('#dialog-body').onclick = null; $('#dialog-body').innerHTML = html; $('#dialog').classList.remove('wide'); $('#dialog').scrollTop = 0; if (!$<HTMLDialogElement>('#dialog').open) $<HTMLDialogElement>('#dialog').showModal(); };
+let notice: TransportInfo['notice'], loadingNow: TransportInfo['loading'];
+/** Say something once: the floating controls show it, and so do the settings when they are open. */
+const toast = (message: string) => { notice = { id: (notice?.id ?? 0) + 1, text: message }; $('#toast').textContent = message; settings.toast(message); };
+const textNodes = new Map<string, HTMLElement>();
+const setText = (id: string, value: string) => { let el = textNodes.get(id); if (!el) { el = $(id); textNodes.set(id, el); } if (el.textContent !== value) el.textContent = value; };
+// A move and its mirror image are one move.
+const performerNote = () => { const moves = stage.director?.profiles.filter(p => p.mirrorOf === undefined).length ?? stage.actions.length; return `${stage.motionSource}${stage.motionSource ? ' · ' : ''}${moves} ${moves === 1 ? 'move' : 'moves'}`; };
 const syncPlay = () => { $('#play').innerHTML = icon(audio.playing ? 'pause' : 'play', 20); $('#play').setAttribute('aria-label', audio.playing ? 'Pause' : 'Play'); };
-stage.ready.then(() => { $('#engine-label').textContent = /Direct3D11/i.test(stage.rendererName) ? 'D3D11 accelerated' : /swiftshader|llvmpipe|software/i.test(stage.rendererName) ? 'Software renderer detected' : 'GPU accelerated'; if (analysis) updatePlan(); }).catch(error => { toast(stage.modelError); console.error(error); });
+stage.ready.then(() => { $('#character-status').textContent = performerNote(); $('#engine-label').textContent = /swiftshader|llvmpipe|software/i.test(stage.rendererName) ? 'Drawing without a graphics card' : 'Drawing on your graphics card'; if (analysis) updatePlan(); }).catch(error => { toast(stage.modelError); console.error(error); });
 
-function progress(value: number, message: string) { $('#progress').style.width = `${value * 100}%`; $('#loading-message').textContent = message; }
+function progress(value: number, message: string) { loadingNow = { title: split('', pendingName).name, message, value }; $('#progress').style.width = `${value * 100}%`; $('#loading-message').textContent = message; }
 function lockTransport(locked: boolean) { for (const id of ['play', 'restart', 'seek', 'bpm', 'offset', 'apply-timing']) $<HTMLButtonElement>(`#${id}`).disabled = locked; }
 async function loadTrack(bytes: ArrayBuffer, name: string) {
-  if (recording?.state === 'recording') { toast('Stop recording before importing another track.'); return; }
+  if (recording?.state === 'recording') { toast('Stop recording before changing the song.'); return false; }
+  if (liveMode || liveConnecting) stopLive();
   const id = ++loadingId; worker?.terminate(); audio.pause(); syncPlay(); lockTransport(true);
-  $('#loading').classList.remove('hidden'); progress(.03, 'Decoding audio locally…');
+  pendingName = name; $('#loading').classList.remove('hidden'); progress(.03, 'Opening the song…');
   try {
     const digest = await crypto.subtle.digest('SHA-256', bytes);
     const decoded = await audio.decode(bytes);
-    const key = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join(''); if (id !== loadingId) return;
-    progress(.12, 'Mapping energy, transients and the beat grid…');
+    const key = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join(''); if (id !== loadingId) return false;
+    progress(.12, 'Listening from start to finish…');
     const result: any = await new Promise((resolve, reject) => {
       worker = new Worker(new URL('./analysis.worker.ts', import.meta.url), { type: 'module' });
-      worker.onmessage = event => { if (event.data.error) reject(new Error(event.data.error)); else if (event.data.result) resolve(event.data.result); else progress(.12 + event.data.progress * .86, event.data.progress > .8 ? 'Arranging choreography and scene cues…' : 'Mapping energy, transients and the beat grid…'); };
-      worker.onerror = () => reject(new Error('Audio analysis failed. Try a shorter track.'));
+      worker.onmessage = event => { if (event.data.error) reject(new Error(event.data.error)); else if (event.data.result) resolve(event.data.result); else progress(.12 + event.data.progress * .86, event.data.progress > .8 ? 'Choreographing the show…' : 'Listening from start to finish…'); };
+      worker.onerror = () => reject(new Error('That song could not be read. Try a shorter one.'));
       worker.postMessage({ samples: decoded.samples, sampleRate: decoded.sampleRate }, [decoded.samples.buffer]);
     });
-    if (id !== loadingId) return;
+    if (id !== loadingId) return false;
     worker?.terminate(); worker = undefined; audio.load(decoded.buffer); analysis = result; loadedName = name; trackKey = key;
     const timing = readPreference(`timing.${trackKey}`) as { bpm?: number; offset?: number } | null;
     const restoredTiming = timing && typeof timing.bpm === 'number' && Number.isFinite(timing.bpm) && timing.bpm >= 40 && timing.bpm <= 240 && typeof timing.offset === 'number' && timing.offset >= 0 && timing.offset < 60 / timing.bpm;
@@ -82,34 +84,71 @@ async function loadTrack(bytes: ArrayBuffer, name: string) {
     const restoredDrops = !!edits && !!add && !!remove && (add.length + remove.length > 0);
     if (restoredDrops) analysis.dropEdits = { add, remove };
     if (restoredTiming) plan(analysis, timing.bpm, timing.offset); else if (restoredDrops) plan(analysis);
-    $('#track-name').textContent = name; $('#track-subtitle').textContent = `${timeLabel(analysis.duration)} · Analyzed locally · ${analysis.phrases.length} choreographed phrases`;
-    $<HTMLInputElement>('#seek').max = String(analysis.duration); $<HTMLInputElement>('#seek').value = '0';
-    $<HTMLInputElement>('#bpm').value = String(analysis.bpm); $<HTMLInputElement>('#offset').value = analysis.offset.toFixed(2);
-    $('#bpm-confidence').textContent = restoredTiming ? 'Saved manual beat grid restored.' : analysis.silent ? 'Silent track · no rhythmic cues generated.' : `${Math.round(analysis.confidence * 100)}% tempo confidence · adjust if half/double time.`;
-    $('#total-time').textContent = timeLabel(analysis.duration); $('#duration').textContent = timeLabel(analysis.duration);
-    $('#quarter').textContent = timeLabel(analysis.duration / 4); $('#half').textContent = timeLabel(analysis.duration / 2); $('#three-quarter').textContent = timeLabel(analysis.duration * .75);
-    $('#timeline-empty').classList.add('hidden'); updatePlan(); drawWaveform(); lockTransport(false);
-    toast('Performance ready. Press Space to play.');
-  } catch (error) { if (id === loadingId) { toast(error instanceof Error ? error.message : 'Could not load this audio file.'); lockTransport(!analysis); worker?.terminate(); worker = undefined; } }
-  finally { if (id === loadingId) $('#loading').classList.add('hidden'); }
+    $<HTMLInputElement>('#seek').value = '0';
+    showTrack(restoredTiming ? 'Your own timing, saved with this song.' : tempoNote());
+    return true;
+  } catch (error) { if (id === loadingId) { toast(error instanceof Error ? error.message : 'That file could not be opened.'); lockTransport(!analysis); worker?.terminate(); worker = undefined; } return false; }
+  finally { if (id === loadingId) { $('#loading').classList.add('hidden'); loadingNow = undefined; } }
 }
+const tempoNote = () => analysis.silent ? 'This file is silent, so there is no beat to find.' : analysis.confidence > .6 ? 'Measured from the song.' : 'A best guess. If the dance feels half or double speed, set it here.';
+/** The loaded track's details, timeline and unlocked transport. */
+const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? '' : 's'}`;
+function showTrack(note: string) {
+  const song = split('', loadedName); $('#track-name').textContent = song.name; $('#track-subtitle').textContent = `${song.artist ? `${song.artist} · ` : ''}${timeLabel(analysis.duration)} · ${Math.round(analysis.bpm)} BPM · ${count(analysis.cues.filter((cue: any) => cue.type === 'impact').length, 'drop')}`;
+  $<HTMLInputElement>('#seek').max = String(analysis.duration);
+  $<HTMLInputElement>('#bpm').value = String(analysis.bpm); $<HTMLInputElement>('#offset').value = analysis.offset.toFixed(2);
+  $('#bpm-confidence').textContent = note;
+  timeRuler(analysis.duration);
+  const take = readPreference(`take.${trackKey}`); setTake(typeof take === 'number' && Number.isInteger(take) && take >= 0 ? take : 0, false);
+  $('#timeline-empty').classList.add('hidden'); updatePlan(); drawWaveform(); lockTransport(false); recordFacts();
+}
+function timeRuler(duration: number) { setText('#total-time', timeLabel(duration)); }
+const html = new Map<string, string>();
+/** Live replans several times a second and most strips come out the same. */
+const setHtml = (id: string, value: string) => { if (html.get(id) !== value) { html.set(id, value); $(id).innerHTML = value; } };
 function updatePlan() {
   if (!analysis) return;
-  const routine = stage.planChoreography(analysis);
-  $('#section-strip').innerHTML = analysis.sections.map((section: any) => `<button style="width:${(section.end - section.start) / analysis.duration * 100}%;--section-color:${sectionColors[section.kind]}" data-time="${section.start}" title="${section.kind} at ${timeLabel(section.start)}">${section.kind}</button>`).join('');
-  $('#plan-status').textContent = `${routine.length} linked moves`;
-  $('#section-strip').querySelectorAll<HTMLButtonElement>('button').forEach(button => button.onclick = () => { if (recording?.state !== 'recording') void audio.seek(Number(button.dataset.time)); });
-  $('#insight').textContent = `${routine.length} linked moves from ${stage.actions.length} motion takes. Buildups gather, lift and suspend before the release.`;
+  const routine = stage.planChoreography(analysis), at = (time: number) => (time / analysis.duration * 100).toFixed(3);
+  // Live input plans from where it started listening; the strips keep time with the waveform.
+  const lead = (start: number) => start > analysis.duration * .002 ? `<i class="strip-gap" style="width:${at(start)}%"></i>` : '';
+  setHtml('#section-strip', lead(analysis.sections[0]?.start ?? 0) + analysis.sections.map((section: any) => `<button style="width:${at(section.end - section.start)}%;--section-color:${sectionColors[section.kind]}" data-time="${section.start}" title="${cap(section.kind)} at ${timeLabel(section.start)}"><span${section.kind.length > 5 ? ' class="long"' : ''}>${cap(section.kind)}</span></button>`).join(''));
+  $('#plan-status').textContent = count(routine.length, 'move');
   const impacts = analysis.cues.filter((cue: any) => cue.type === 'impact');
-  $('#drop-markers').innerHTML = impacts.map((cue: any, i: number) => `<i class="${analysis.drops?.[i]?.manual ? 'manual' : ''}" style="left:${cue.time / analysis.duration * 100}%" title="Drop ${i + 1} at ${timeLabel(cue.time)}"><span>${i + 1}</span></i>`).join('');
-  $('#routine-strip').innerHTML = routine.map((segment: any) => `<button class="routine-${segment.role}" style="width:${(segment.end - segment.start) / analysis.duration * 100}%" data-time="${segment.start}" title="${segment.actName} · ${segment.combo}: ${segment.label}"><span>${segment.combo}</span></button>`).join('');
-  $('#routine-strip').querySelectorAll<HTMLButtonElement>('button').forEach(button => button.onclick = () => { if (recording?.state !== 'recording') void audio.seek(Number(button.dataset.time)); });
+  setHtml('#drop-markers', impacts.map((cue: any, i: number) => `<i class="${analysis.drops?.[i]?.manual ? 'manual' : ''}${analysis.live && !analysis.drops?.[i]?.confirmed ? ' pending' : ''}" style="left:${at(cue.time)}%" title="Drop ${i + 1} at ${timeLabel(cue.time)}"><span>${i + 1}</span></i>`).join(''));
+  setHtml('#routine-strip', lead(routine[0]?.start ?? 0) + routine.map((segment: any) => `<i class="routine-${segment.role}" style="width:${at(segment.end - segment.start)}%" data-time="${segment.start}" title="${segment.label} · ${segment.flavorLabel ?? segment.actName}"></i>`).join(''));
+  drawMoments();
 }
-function drawWaveform() {
-  const canvas = $<HTMLCanvasElement>('#waveform'), ctx = canvas.getContext('2d')!;
-  const rect = canvas.getBoundingClientRect(), ratio = devicePixelRatio; canvas.width = rect.width * ratio; canvas.height = rect.height * ratio; ctx.scale(ratio, ratio);
+/** The effects lane: up to three rows, so overlapping effects stay readable. */
+function drawMoments() {
+  countMoments();
   if (!analysis) return;
-  const width = rect.width, height = rect.height, wave = analysis.waveform;
+  const rows: number[] = [];
+  setHtml('#moment-strip', stage.spectacle.plan.moments.filter((m: any) => stage.settings.moments[m.type] !== false).map((m: any) => {
+    let row = rows.findIndex(end => end <= m.time + .01); if (row < 0) row = rows.length < 3 ? rows.length : rows.indexOf(Math.min(...rows));
+    rows[row] = m.time + m.duration;
+    const kind = momentCatalog.find(c => c.id === m.type)!;
+    return `<i style="left:${(m.time / analysis.duration * 100).toFixed(3)}%;width:${(m.duration / analysis.duration * 100).toFixed(3)}%;top:${row * 6}px;--part:${partColors[kind.part]}" data-time="${m.time}" title="${kind.label} at ${timeLabel(m.time)}"></i>`;
+  }).join(''));
+}
+/** How often each effect plays in this song, beside its switch. */
+function countMoments() {
+  const planned: any[] = analysis ? stage.spectacle.plan.moments : [];
+  for (const { id, label } of momentCatalog) {
+    const count = planned.filter(m => m.type === id).length, el = $(`[data-count="${id}"]`);
+    el.textContent = count ? `${count}×` : ''; el.title = count ? `${label}: ${count} ${count === 1 ? 'time' : 'times'} in this song` : '';
+  }
+}
+$('.lanes').addEventListener('click', event => {
+  const mark = (event.target as HTMLElement).closest<HTMLElement>('[data-time]');
+  if (mark && recording?.state !== 'recording' && !liveMode) void audio.seek(Number(mark.dataset.time));
+});
+function drawWaveform() {
+  const canvas = $<HTMLCanvasElement>('#waveform'), rect = canvas.getBoundingClientRect(); if (!rect.width) return;
+  const ctx = canvas.getContext('2d')!, ratio = canvas.ownerDocument.defaultView?.devicePixelRatio ?? 1; canvas.width = rect.width * ratio; canvas.height = rect.height * ratio; ctx.scale(ratio, ratio);
+  if (!analysis) return;
+  const width = rect.width, height = rect.height;
+  // Live: the song heard so far, on a timeline that runs on to the planned horizon.
+  const heard = liveMode ? Math.min(1, live.analyzer.time / analysis.duration) : 1, wave = liveMode ? live.analyzer.waveform(1000) : analysis.waveform;
   // Measured builds along the top edge, lead-line presence along the bottom.
   ctx.globalAlpha = .75; ctx.fillStyle = '#c3a5ef';
   for (const build of analysis.builds ?? []) ctx.fillRect(build.start / analysis.duration * width, 0, (build.end - build.start) / analysis.duration * width, 2);
@@ -119,33 +158,136 @@ function drawWaveform() {
   for (let i = 0; i < bars; i++) {
     const pointTime = i / bars * analysis.duration, section = analysis.sections.find((s: any) => pointTime >= s.start && pointTime < s.end);
     ctx.fillStyle = sectionColors[section?.kind] || '#75859e';
-    const size = Math.max(2, Math.pow(wave[Math.floor(i / bars * wave.length)], .7) * (height - 12)); ctx.globalAlpha = .72; ctx.fillRect(i * 3, (height - size) / 2, 1.5, size);
+    if (i / bars > heard) break;
+    const size = Math.max(2, Math.pow(wave[Math.min(wave.length - 1, Math.floor(i / bars / heard * wave.length))], .7) * (height - 12)); ctx.globalAlpha = .72; ctx.fillRect(i * 3, (height - size) / 2, 1.5, size);
   }
 }
-new ResizeObserver(drawWaveform).observe($('#waveform'));
-$('#cancel-load').onclick = () => { loadingId++; worker?.terminate(); worker = undefined; $('#loading').classList.add('hidden'); lockTransport(!analysis); toast('Import canceled.'); };
-$('#import').onclick = () => { if (recording?.state === 'recording') return toast('Stop recording before importing.'); $<HTMLInputElement>('#audio-file').click(); };
+settings.onShow = pane => { if (pane === 'music') drawWaveform(); if (pane === 'record') recordFacts(); };
+function cancelLoad() { if (!loadingNow) return; loadingId++; worker?.terminate(); worker = undefined; loadingNow = undefined; $('#loading').classList.add('hidden'); lockTransport(!analysis); }
+$('#cancel-load').onclick = cancelLoad;
+$('#import').onclick = () => { if (recording?.state === 'recording') return toast('Stop recording before changing the song.'); $<HTMLInputElement>('#audio-file').click(); };
 $<HTMLInputElement>('#audio-file').onchange = async event => { const input = event.target as HTMLInputElement, file = input.files?.[0]; input.value = ''; if (file) await importAudio(file); };
-async function importAudio(file: File) { if (file.size > 250 * 1024 * 1024) return toast('Please use an audio file under 250 MB.'); await loadTrack(await file.arrayBuffer(), file.name.replace(/\.[^.]+$/, '')); }
-$('#demo').onclick = async () => {
+async function importAudio(file: File) { if (file.size > 250 * 1024 * 1024) return toast('Choose a song under 250 MB.'); if (await loadTrack(await file.arrayBuffer(), file.name.replace(/\.[^.]+$/, ''))) { songs.mark('', false); await audio.play(); syncPlay(); } }
+/** Load a song from the list. Picking one there, or stepping to it, plays it straight away. */
+async function loadSong(id: string, playNow = false) {
   if (importBusy || recording?.state === 'recording') return; importBusy = true;
   try {
-    const selected = $<HTMLSelectElement>('#demo-track').value;
-    if (selected.startsWith('local:')) {
-      if (!window.desktop?.readMusic) throw new Error('Open the desktop app to use the MP3s folder.');
-      const track = await window.desktop.readMusic(selected.slice(6));
-      await loadTrack(new Uint8Array(track.bytes).buffer, track.name);
+    let loaded = false;
+    if (id.startsWith('local:')) {
+      if (!window.desktop?.readMusic) throw new Error('The music folder needs the desktop app.');
+      const track = await window.desktop.readMusic(id.slice(6)); loaded = await loadTrack(new Uint8Array(track.bytes).buffer, track.name);
     } else {
-      const demo = demoTracks.find(track => track.id === selected) ?? demoTracks[0];
-      const response = await fetch(`./audio/${demo.id}.m4a`);
-      if (!response.ok) throw new Error('Demo audio is missing. Import a local track to continue.');
-      await loadTrack(await response.arrayBuffer(), demo.name);
+      const demo = demoTracks.find(track => track.id === id) ?? demoTracks[0], response = await fetch(`./audio/${demo?.id}.m4a`);
+      if (!demo || !response.ok) throw new Error('That song is missing. Add one of your own to carry on.');
+      loaded = await loadTrack(await response.arrayBuffer(), demo.name);
     }
+    if (!loaded) return;
+    songs.mark(id, false); savePreference('studio.demo-track', id);
+    if (playNow) { await audio.play(); syncPlay(); }
   }
-  catch (error) { toast(error instanceof Error ? error.message : 'Could not load track.'); }
+  catch (error) { toast(error instanceof Error ? error.message : 'That song could not be loaded.'); }
   finally { importBusy = false; }
-};
-setupMusicLibrary(toast);
+}
+const songs = setupMusicLibrary(settings.root, { toast, play: id => { void loadSong(id, true); } });
+function stepSong(by: number) {
+  if (by < 0 && !liveMode && analysis && audio.time > 3) return void audio.seek(0);
+  const last = readPreference('studio.demo-track'), id = songs.step(by, typeof last === 'string' ? last : ''); if (id) void loadSong(id, true);
+}
+
+// Live input: dance to whatever is playing now (system audio or an input),
+// planned a few bars ahead instead of from the whole song. Loading a track
+// leaves live mode; stopping live mode returns to the loaded track.
+const live = new LiveInput();
+let liveConnecting = false, liveRequest = 0;
+let liveMode = false, fileAnalysis: any, liveSources: LiveSource[] = [], livePlanned = -1, lastLivePlan = 0, lastLiveDraw = 0;
+async function listLiveSources() {
+  liveSources = await LiveInput.sources();
+  const select = $<HTMLSelectElement>('#live-source'), previous = select.value || systemSource;
+  select.replaceChildren(...(liveSources.length ? liveSources.map(source => new Option(source.label, source.id)) : [new Option('Nothing to listen to', '')]));
+  if (liveSources.some(source => source.id === previous)) select.value = previous;
+}
+function syncLive() {
+  const toggle = $<HTMLInputElement>('#live-toggle'); toggle.checked = liveMode || liveConnecting; toggle.disabled = liveConnecting;
+  $<HTMLSelectElement>('#live-source').disabled = liveConnecting;
+  $('#live-tools').hidden = !liveMode; settings.root.toggleAttribute('data-live', liveMode);
+  $<HTMLInputElement>('#volume').disabled = liveMode; recordFacts();
+}
+/** `stream` is for the automated desktop check: any audio stream, in place of a chosen source. */
+async function goLive(stream?: MediaStream) {
+  if (recording?.state === 'recording') return toast('Stop recording first.');
+  if (liveConnecting) return;
+  const request = ++liveRequest;
+  if (!liveSources.length && !stream) await listLiveSources();
+  if (request !== liveRequest) return;
+  const source = stream ? { id: 'stream', label: 'Test signal' } : liveSources.find(s => s.id === $<HTMLSelectElement>('#live-source').value) ?? liveSources[0];
+  if (!source) return (syncLive(), toast('Nothing to listen to. Connect a microphone, or use the desktop app to follow this computer.'));
+  liveConnecting = true; syncLive();
+  try { if (stream) await live.attach(stream, source.label); else await live.start(source); }
+  catch (error) {
+    if (request !== liveRequest) return;
+    liveConnecting = false;
+    if (liveMode) stopLive(); else syncLive();
+    return toast(error instanceof DOMException && error.name === 'NotAllowedError' ? 'Afterglow was not allowed to listen. Turn it on again to retry.' : error instanceof Error ? error.message : 'Listening could not start.');
+  }
+  if (request !== liveRequest) return;
+  liveConnecting = false;
+  audio.pause(); syncPlay();
+  if (!liveMode) fileAnalysis = analysis;
+  liveMode = true; analysis = live.analyzer.data; livePlanned = -1; lockTransport(true); setTake(0, false);
+  if (!stream) savePreference('liveSource', source.id);
+  if (source.id !== systemSource && !stream) void listLiveSources().then(() => { $<HTMLSelectElement>('#live-source').value = source.id; });
+  $('#timeline-empty').classList.add('hidden'); songs.mark('', false);
+  setText('#track-name', liveTitle()); setText('#bpm-confidence', 'Found within a few seconds of music.');
+  syncLive();
+}
+function stopLive(message?: string) {
+  liveRequest++; liveConnecting = false; live.stop();
+  if (!liveMode) { syncLive(); return; }
+  liveMode = false; analysis = fileAnalysis; fileAnalysis = undefined;
+  if (analysis) showTrack(tempoNote());
+  else {
+    stage.planChoreography(undefined); lockTransport(true);
+    for (const id of ['#section-strip', '#routine-strip', '#moment-strip', '#drop-markers']) setHtml(id, '');
+    countMoments(); syncTake();
+    $('#timeline-empty').classList.remove('hidden'); drawWaveform();
+    setText('#track-name', 'Nothing playing yet'); setText('#track-subtitle', 'Choose a song below, or start one in any player.'); setText('#plan-status', 'No song yet');
+  }
+  syncLive(); if (message) toast(message);
+}
+live.onStop = reason => stopLive(reason);
+const toggleLive = () => { if (liveMode) stopLive(); else void goLive(); };
+const liveTitle = () => live.label === 'This computer' || !live.label ? 'Listening to this computer' : `Listening to ${live.label}`;
+$('#live-toggle').onchange = toggleLive;
+$('#live-source').onchange = () => { if (liveMode) void goLive(); };
+navigator.mediaDevices?.addEventListener?.('devicechange', () => { void listLiveSources(); });
+// Start desktop loopback once, never a saved microphone. Browser use stays opt-in.
+void listLiveSources().then(() => {
+  if (window.desktop && liveRequest === 0 && !importBusy && loadingId === 0) {
+    $<HTMLSelectElement>('#live-source').value = systemSource; void goLive();
+  }
+});
+window.addEventListener('pagehide', () => live.stop());
+function markLiveDrop(undo = false) {
+  if (!liveMode) return;
+  const a = live.analyzer, count = undo ? a.unmarkDrop() : a.markDrop(live.time(sync.delay));
+  toast(!a.clock ? 'Still finding the beat. Try again in a moment.' : undo ? 'Last drop removed.' : `Drop ${count} marked.`);
+}
+function newLiveSong() { if (!liveMode) return; live.analyzer.reset(); toast('New song.'); }
+$('#live-mark').onclick = () => markLiveDrop(); $('#live-unmark').onclick = () => markLiveDrop(true); $('#live-song').onclick = newLiveSong;
+/** Replan when the live score changes (a drop, a build, a new phrase), at most
+ * a few times a second unless something urgent arrived. */
+const liveTempo = () => live.analyzer.clock ? `${Math.round(60 / live.analyzer.clock.period)} BPM` : 'Finding the beat';
+function liveFrame(time: number) {
+  const a = live.analyzer; a.refresh();
+  const now = performance.now();
+  if (a.version !== livePlanned && (a.urgent || now - lastLivePlan > 400)) {
+    a.snapshot(time); livePlanned = a.version; lastLivePlan = now; updatePlan(); drawWaveform(); lastLiveDraw = now;
+  } else if (now - lastLiveDraw > 1000) { drawWaveform(); lastLiveDraw = now; }
+  if (now - lastUi < 100) return;
+  setText('#track-subtitle', a.listening ? `${timeLabel(a.time)} · ${liveTempo()} · ${a.dropCount ? count(a.dropCount, 'drop') : 'no drop yet'}` : 'Waiting for sound. Start a song in any player.');
+  setText('#plan-status', !a.clock ? 'Listening' : a.build ? 'Building to a drop' : 'Following along');
+  timeRuler(analysis.duration);
+}
 async function togglePlay() { if (!analysis || !$<HTMLButtonElement>('#play').disabled) { if (!analysis) return; if (audio.playing) audio.pause(); else await audio.play(); syncPlay(); } }
 $('#play').onclick = () => { void togglePlay(); };
 $('#restart').onclick = () => { void audio.seek(0); };
@@ -169,35 +311,104 @@ function toggleDrop(time: number) {
     if (removed >= 0) edits.remove.splice(removed, 1); else edits.add.push(time);
   }
   analysis.dropEdits = edits; plan(analysis); savePreference(`drops.${trackKey}`, edits); updatePlan(); drawWaveform();
-  const count = analysis.cues.filter((cue: any) => cue.type === 'impact').length;
-  toast(`${near ? `Drop at ${timeLabel(near.time)} removed` : `Drop added at ${timeLabel(time)}`}. ${count} drop${count === 1 ? '' : 's'}; choreography replanned.`);
+  toast(near ? `Drop at ${timeLabel(near.time)} removed.` : `Drop added at ${timeLabel(time)}.`);
 }
 $<HTMLInputElement>('#volume').oninput = event => { audio.gain.gain.setTargetAtTime(Number((event.target as HTMLInputElement).value) / 100, audio.context.currentTime, .015); };
 $('#loop').onclick = () => { if (recording?.state === 'recording') return; loop = !loop; savePreference('loop', loop); $('#loop').setAttribute('aria-pressed', String(loop)); };
 audio.onEnd = () => { if (recording?.state === 'recording') stopRecording(); else if (loop) void audio.play().then(syncPlay); syncPlay(); };
 for (const key of ['intensity', 'bloom', 'effects'] as const) $<HTMLInputElement>(`#${key}`).oninput = event => { const value = Number((event.target as HTMLInputElement).value); stage.settings[key] = value / 100; $(`#${key}-value`).textContent = `${value}%`; };
-document.querySelectorAll<HTMLButtonElement>('[data-palette]').forEach(button => button.onclick = () => {
+all<HTMLButtonElement>('[data-palette]').forEach(button => button.onclick = () => {
   stage.setPalette(button.dataset.palette as keyof typeof palettes); savePreference('palette', button.dataset.palette);
-  document.querySelectorAll('[data-palette]').forEach(el => { el.classList.toggle('active', el === button); el.setAttribute('aria-pressed', String(el === button)); });
-  $('#stage-scene').textContent = `0${Object.keys(palettes).indexOf(stage.settings.palette) + 1} / ${stage.settings.palette.toUpperCase()}`;
+  all('[data-palette]').forEach(el => { el.setAttribute('aria-pressed', String(el === button)); });
 });
-for (const key of ['camera', 'quality', 'environment'] as const) $<HTMLSelectElement>(`#${key}`).onchange = event => { stage.settings[key] = (event.target as HTMLSelectElement).value; if (key === 'quality') { stage.resize(); $('#render-quality').textContent = stage.settings.quality.toUpperCase(); } };
+for (const key of ['camera', 'quality', 'environment', 'finish'] as const) $<HTMLSelectElement>(`#${key}`).onchange = event => { stage.settings[key] = (event.target as HTMLSelectElement).value; if (key === 'quality') stage.resize(); };
+for (const [id, key] of [['finish-strength', 'finishStrength'], ['retro-pulse', 'retroPulse']] as const) $<HTMLInputElement>(`#${id}`).oninput = event => { const value = Number((event.target as HTMLInputElement).value); stage.settings[key] = value / 100; $(`#${id}-value`).textContent = `${value}%`; };
+for (const [id, key] of [['finish-scan', 'finishScan'], ['finish-fringe', 'finishFringe'], ['finish-track', 'finishTrack'], ['finish-grain', 'finishGrain']] as const) $<HTMLInputElement>(`#${id}`).onchange = event => { stage.settings[key] = (event.target as HTMLInputElement).checked; };
+$<HTMLSelectElement>('#retro-tempo').onchange = event => { stage.settings.retroTempo = (event.target as HTMLSelectElement).value; };
+// Visual sync: positive values delay the picture, negative values advance it.
+const sync = { delay: 0, compensate: true };
+$<HTMLInputElement>('#visual-sync').oninput = event => { const value = Number((event.target as HTMLInputElement).value); sync.delay = value / 1000; $('#visual-sync-value').textContent = `${value > 0 ? '+' : ''}${value} ms`; };
+$<HTMLInputElement>('#latency-compensation').onchange = event => { sync.compensate = (event.target as HTMLInputElement).checked; };
 $<HTMLSelectElement>('#color-mode').onchange = event => { stage.setColorMode((event.target as HTMLSelectElement).value); };
 $<HTMLSelectElement>('#color-pace').onchange = event => { stage.setColorPace(Number((event.target as HTMLSelectElement).value)); };
 $<HTMLSelectElement>('#lookahead').onchange = event => { stage.settings.lookahead = Number((event.target as HTMLSelectElement).value); };
 $<HTMLSelectElement>('#dance-pace').onchange = event => { stage.settings.dancePace = (event.target as HTMLSelectElement).value; updatePlan(); };
-$<HTMLSelectElement>('#dance-style').onchange = event => { stage.settings.danceStyle = (event.target as HTMLSelectElement).value; updatePlan(); };
-$<HTMLSelectElement>('#backup-dancers').onchange = event => { stage.settings.backupDancers = (event.target as HTMLSelectElement).value; };
+$<HTMLSelectElement>('#frame-rate').onchange = event => { stage.settings.frameRate = (event.target as HTMLSelectElement).value; };
+// The cards write to the hidden select, which stays the one stored control.
+const styleCards = Array.from(all<HTMLButtonElement>('[data-style]'));
+const styleSelect = $<HTMLSelectElement>('#dance-style');
+styleSelect.onchange = () => {
+  stage.settings.danceStyle = styleSelect.value;
+  for (const card of styleCards) card.setAttribute('aria-pressed', String(card.dataset.style === styleSelect.value));
+  listMoves(); updatePlan();
+};
+/** What the chosen style dances: its own moves, then the ones it borrows. Showcase lists every style. */
+const moveLabels = new Map(moveCatalog.filter(move => move.mirrorOf === undefined).map(move => [move.id, move.label]));
+let moveNames: HTMLElement[] = [], danced = '';
+function listMoves() {
+  const style = danceStyles[styleSelect.value], names = (ids: string[], borrowed = false) => ids.map(id => `<li${borrowed ? ' class="borrowed"' : ''}>${moveLabels.get(id)}</li>`).join('');
+  const others = [...style.moves ?? []].filter(id => moveLabels.has(id) && !style.own!.includes(id));
+  $('#style-moves-title').textContent = style.own ? `${style.label} moves` : 'Every move'; $('#style-moves-count').textContent = String(style.own ? style.own.length + others.length : moveLabels.size);
+  $('#style-moves-list').innerHTML = style.own ? `<ul>${names(style.own)}${names(others, true)}</ul>` : styleShelves.flatMap(shelf => shelf.styles).map(id => `<h4>${danceStyles[id].label}</h4><ul>${names(danceStyles[id].own!)}</ul>`).join('');
+  moveNames = Array.from($('#style-moves-list').querySelectorAll('li')); danced = '';
+}
+/** Light the move on stage, and the one layered over it. */
+function lightMove(label: string) { danced = label; const now = label.split(' + '); for (const name of moveNames) name.toggleAttribute('data-dancing', now.includes(name.textContent!)); }
+listMoves();
+for (const card of styleCards) card.onclick = () => { styleSelect.value = card.dataset.style!; styleSelect.dispatchEvent(new Event('input')); styleSelect.dispatchEvent(new Event('change')); };
+// Another take: the same song and style, choreographed again. Each song keeps the take you left it on.
+function syncTake() {
+  $('#take-label').textContent = `Take ${stage.settings.danceSeed + 1}`;
+  $<HTMLButtonElement>('#take-back').disabled = !analysis || stage.settings.danceSeed === 0; $<HTMLButtonElement>('#take-next').disabled = !analysis;
+}
+function setTake(seed: number, replan = true) { stage.settings.danceSeed = seed; syncTake(); if (replan) updatePlan(); }
+for (const [id, step] of [['take-back', -1], ['take-next', 1]] as const) $(`#${id}`).onclick = () => {
+  if (!analysis || recording?.state === 'recording') return;
+  setTake(Math.max(0, stage.settings.danceSeed + step));
+  if (!liveMode) savePreference(`take.${trackKey}`, stage.settings.danceSeed);
+};
+// Effects: one switch each, and a preview that plays on stage right away, song or no song.
+all<HTMLInputElement>('[data-moment]').forEach(input => input.onchange = () => {
+  const { [input.dataset.moment!]: _, ...others } = stage.settings.moments;
+  stage.settings.moments = input.checked ? others : { ...others, [input.dataset.moment!]: false }; drawMoments();
+});
+all<HTMLButtonElement>('[data-preview]').forEach(button => button.onclick = () => {
+  if (recording?.state === 'recording') return toast('Stop recording first.');
+  if (!stage.settings.effects) return toast('Turn Strength up to see it.');
+  if (!stage.settings.layers.foreground) return toast('Turn on Foreground under Layers to see it.');
+  stage.moments.preview(button.dataset.preview!);
+});
+$<HTMLSelectElement>('#backup-dancers').onchange = event => { stage.settings.backupDancers = (event.target as HTMLSelectElement).value; $('#backup-options').hidden = stage.settings.backupDancers === 'off'; };
 $<HTMLInputElement>('#backup-stagger').onchange = event => { stage.settings.backupStagger = (event.target as HTMLInputElement).checked; };
+$<HTMLSelectElement>('#backup-couples').onchange = event => { stage.settings.backupCouples = (event.target as HTMLSelectElement).value; };
+$<HTMLInputElement>('#marshmallow-mode').onchange = event => { stage.settings.marshmallowMode = (event.target as HTMLInputElement).checked; };
+const gagLines: Record<string, string> = { domino: 'Domino! They topple one by one and bounce back.', flip: 'Backflips down the line.', inflate: 'Somebody is puffing up… POP.', conga: 'Conga line around the lead.', tower: 'Marshmallow tower. It will not hold.', swap: 'Where did they go? Everyone pops up somewhere else.' };
+function marshmallowStatus() {
+  const c = stage.crewStatus;
+  if (!stage.settings.marshmallowMode) return 'They drift in from the first drop, and misbehave after that.';
+  if (c.state === 'loading') return 'The crew is on its way…';
+  if (c.state === 'error') return 'The crew could not load. The lead keeps dancing.';
+  if (c.state === 'off') return 'Install the marshmallow crew to use this mode.';
+  if (!analysis) return `${c.count} marshmallows ready for the first drop.`;
+  if (c.gag === 'team') return `Team routine · ${c.label}. Everyone's in, lead included.`;
+  if (c.gag === 'workout') return `Group workout · ${c.label}, on the beat.`;
+  if (c.gag === 'partners') return `Partner routine · ${c.label}.`;
+  if (c.gag) return gagLines[c.gag] ?? 'Marshmallow chaos.';
+  if (c.visible) return c.visible >= c.count ? `The whole crew is on stage.` : `${c.visible} of ${c.count} marshmallows on stage · the rest are in the wings.`;
+  return c.entrance === undefined ? `${c.count} marshmallows waiting for a drop.` : `${c.count} marshmallows ready · enter at ${timeLabel(c.entrance)}.`;
+}
 function backupStatus() {
   const b = stage.backupStatus;
-  if (b.state === 'off') return 'Two backups join at the third drop, sync up for group moves, and finish with a high-five.';
-  if (b.state === 'loading') return `Preloading ${b.name} backups…`;
+  if (b.state === 'off') return 'Two backups join at the third drop.';
+  if (b.state === 'loading') return `${b.name} is getting ready…`;
   if (b.state === 'error') return 'Backups could not load. The lead keeps dancing.';
   if (!analysis) return `${b.name} backups ready for the third drop.`;
-  if (b.entrance === undefined) return `${b.name} backups ready · this track has ${b.drops} drop${b.drops === 1 ? '' : 's'}; they join at the third.`;
+  if (b.entrance === undefined) return liveMode ? `${b.name} backups ready · ${b.drops} drop${b.drops === 1 ? '' : 's'} so far; they join at the third.` : `${b.name} backups ready · this track has ${b.drops} drop${b.drops === 1 ? '' : 's'}; they join at the third.`;
+  if (liveMode && b.visible) return b.together > .5 ? 'Together · the whole crew dances in sync.' : `${b.name} backups · joined at the third drop.`;
+  if (b.couple) return `Couples dance · ${b.couple} with the ${b.partner ? 'right' : 'left'} backup.`;
   if (b.finale > 0) return b.finale >= .96 ? 'High-five! The whole crew finishes together.' : 'Finale · coming together for a high-five.';
   if (b.together > .5) return 'Together · the whole crew dances in sync.';
+  if (b.visible && stage.settings.backupCouples !== 'off' && b.couples === 'unavailable') return `${b.name} backups · install the group-move library for couples dances.`;
   return b.visible ? `${b.name} backups · group moves and a high-five finale.` : `${b.name} backups ready · enter at ${timeLabel(b.entrance)}.`;
 }
 for (const key of ['fluidity', 'complexity'] as const) $<HTMLInputElement>(`#${key}`).oninput = event => {
@@ -207,38 +418,39 @@ $<HTMLInputElement>('#complexity').onchange = updatePlan;
 $<HTMLInputElement>('#joint-sync').oninput = event => { const value = Number((event.target as HTMLInputElement).value); stage.settings.jointSync = value / 100; $('#joint-sync-value').textContent = `${value}%`; };
 $<HTMLInputElement>('#model-lighting').oninput = event => { const value = Number((event.target as HTMLInputElement).value); stage.settings.modelLighting = value / 100; $('#model-lighting-value').textContent = `${value}%`; };
 $<HTMLInputElement>('#reduce-motion').onchange = event => { stage.settings.motion = (event.target as HTMLInputElement).checked ? .12 : 1; };
-document.querySelectorAll<HTMLInputElement>('[data-layer]').forEach(input => input.onchange = () => { stage.settings.layers[input.dataset.layer as keyof typeof stage.settings.layers] = input.checked; $('#layer-count').textContent = `${Object.values(stage.settings.layers).filter(Boolean).length} ACTIVE`; });
+all<HTMLInputElement>('[data-layer]').forEach(input => input.onchange = () => { stage.settings.layers[input.dataset.layer as keyof typeof stage.settings.layers] = input.checked; const on = Object.values(stage.settings.layers).filter(Boolean).length, total = Object.keys(stage.settings.layers).length; $('#layer-count').textContent = on === total ? 'All on' : `${on} of ${total} on`; });
 $('#apply-timing').onclick = () => {
   if (!analysis) return; const bpm = Number($<HTMLInputElement>('#bpm').value), offset = Number($<HTMLInputElement>('#offset').value);
-  if (!Number.isFinite(bpm) || bpm < 40 || bpm > 240 || !Number.isFinite(offset) || offset < 0 || offset >= 60 / bpm) return toast('Use 40–240 BPM and an offset shorter than one beat.');
-  plan(analysis, bpm, offset); savePreference(`timing.${trackKey}`, { bpm, offset }); updatePlan(); drawWaveform(); $('#bpm-confidence').textContent = 'Manual beat grid · choreography replanned.'; toast('Beat grid and performance plan updated.');
+  if (!Number.isFinite(bpm) || bpm < 40 || bpm > 240 || !Number.isFinite(offset) || offset < 0 || offset >= 60 / bpm) return toast('Use 40 to 240 BPM, and a first beat within one beat of the start.');
+  plan(analysis, bpm, offset); savePreference(`timing.${trackKey}`, { bpm, offset }); updatePlan(); drawWaveform(); $('#bpm-confidence').textContent = 'Your own timing, saved with this song.'; toast('Timing updated.');
 };
-function showCharacters() {
-  modal('CHARACTER LIBRARY', '');
-  $('#dialog').classList.add('wide');
-  mountCharacterLibrary({
-    host: $('#dialog-body'), current: () => stage.characterId,
-    select: async character => {
-      if (recording?.state === 'recording') throw new Error('Stop recording before changing the character.');
-      if (!await stage.loadCharacter(character.id)) return false;
-      savePreference('character', character.id);
-      $('#performer-name').textContent = character.name; $('#character-label').textContent = character.name;
-      $('#character-status').textContent = `${stage.motionSource} · ${stage.actions.length} phrases`;
-      const thumb = $<HTMLImageElement>('#character-thumb'); thumb.src = thumbnailUrl(`thumbs/${character.thumbnail ?? `${character.id}.png`}`); thumb.hidden = false;
-      toast(`${character.name} is ready to dance.`); updatePlan(); return true;
-    },
-    import: () => { $<HTMLDialogElement>('#dialog').close(); $<HTMLInputElement>('#model-file').click(); },
-    source: async url => { if (window.desktop) await window.desktop.openSource(url); else window.open(url, '_blank', 'noopener,noreferrer'); },
-  });
+async function chooseCharacter(id: string) {
+  const character = characters.find(character => character.id === id);
+  if (!character) throw new Error('That dancer is not installed.');
+  if (recording?.state === 'recording') throw new Error('Stop recording before changing the dancer.');
+  if (!await stage.loadCharacter(id)) return false;
+  savePreference('character', id);
+  showPerformer(character.name, thumbnailUrl(`thumbs/${character.thumbnail ?? `${id}.png`}`)); updatePlan(); return true;
 }
-for (const id of ['character-browse', 'cast-open', 'stage-cast']) $(`#${id}`).onclick = showCharacters;
-setupDirectorTabs();
+let performer: { name: string; thumb: string; crop?: string } = { name: initialCharacter.name, thumb: '' };
+function showPerformer(name: string, thumb = '') {
+  const next = performer = { name, thumb }; $('#performer-name').textContent = name; $('#character-status').textContent = performerNote();
+  const image = $<HTMLImageElement>('#character-thumb'); image.hidden = !thumb; if (thumb) image.src = thumb;
+  if (thumb) void framing(thumb).then(({ head: crop }) => { if (performer !== next) return; performer = { ...next, crop }; image.style.setProperty('object-view-box', crop ?? 'none'); });
+  gallery?.refresh();
+}
+let gallery: ReturnType<typeof mountCharacterLibrary> | undefined;
+gallery = mountCharacterLibrary({
+  host: $('#cast'), current: () => stage.characterId, select: character => chooseCharacter(character.id),
+  source: async url => { if (window.desktop) await window.desktop.openSource(url); else window.open(url, '_blank', 'noopener,noreferrer'); },
+});
+showPerformer(initialCharacter.name, thumbnailUrl(`thumbs/${initialCharacter.thumbnail ?? `${initialCharacter.id}.png`}`)); $('#character-status').textContent = 'Getting into costume';
 
 async function importCharacter(file: File, dance = false) {
-  if (recording?.state === 'recording') return toast('Stop recording before changing the character.');
-  if (file.size > 100 * 1024 * 1024) return toast('Use an embedded GLB or FBX under 100 MB.');
-  try { await stage.ready.catch(() => {}); if (dance) { const count = await stage.importDance(file); $('#motion-name').textContent = `${count} imported dance clip${count === 1 ? '' : 's'}`; } else { if (!await stage.importModel(file)) return; $('#performer-name').textContent = file.name.replace(/\.[^.]+$/, ''); $('#character-label').textContent = file.name; $('#character-status').textContent = `${stage.motionSource} · ${stage.actions.length} phrases`; $('#character-thumb').setAttribute('hidden', ''); } updatePlan(); toast(dance ? 'Dance animation loaded.' : 'Character loaded.'); }
-  catch (error) { toast(error instanceof Error ? error.message : 'Import failed.'); }
+  if (recording?.state === 'recording') return toast('Stop recording before changing the dancer.');
+  if (file.size > 100 * 1024 * 1024) return toast('Choose a GLB or FBX under 100 MB.');
+  try { await stage.ready.catch(() => {}); if (dance) toast(`${count(await stage.importDance(file), 'dance')} ready.`); else { if (!await stage.importModel(file)) return; showPerformer(file.name.replace(/\.[^.]+$/, '')); } updatePlan(); }
+  catch (error) { toast(error instanceof Error ? error.message : 'That file could not be opened.'); }
 }
 $('#model-import').onclick = () => $<HTMLInputElement>('#model-file').click(); $('#dance-import').onclick = () => $<HTMLInputElement>('#dance-file').click();
 for (const kind of ['model', 'dance']) $<HTMLInputElement>(`#${kind}-file`).onchange = event => { const input = event.target as HTMLInputElement, file = input.files?.[0]; input.value = ''; if (file) void importCharacter(file, kind === 'dance'); };
@@ -246,86 +458,185 @@ let dragDepth = 0;
 document.addEventListener('dragenter', event => { if (event.dataTransfer?.types.includes('Files')) { event.preventDefault(); dragDepth++; $('#drop-overlay').classList.add('visible'); } });
 document.addEventListener('dragover', event => event.preventDefault());
 document.addEventListener('dragleave', event => { event.preventDefault(); dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $('#drop-overlay').classList.remove('visible'); });
-document.addEventListener('drop', event => { event.preventDefault(); dragDepth = 0; $('#drop-overlay').classList.remove('visible'); const file = event.dataTransfer?.files[0]; if (file) { if (/\.(glb|fbx)$/i.test(file.name)) void importCharacter(file); else void importAudio(file); } });
-function immersive() { if (stage.overlayMode) return; $('#stage-shell').classList.toggle('immersive'); savePreference('immersive', $('#stage-shell').classList.contains('immersive')); stage.resize(); }
-$('#fullscreen').onclick = immersive; $('#exit-immersive').onclick = immersive;
-document.addEventListener('keydown', event => { if (/INPUT|SELECT|TEXTAREA|BUTTON/.test((event.target as HTMLElement).tagName) || $<HTMLDialogElement>('#dialog').open || !$('#loading').classList.contains('hidden')) return; if (event.code === 'Space') { event.preventDefault(); if (recording?.state !== 'recording') void togglePlay(); } if (event.code === 'KeyF' && recording?.state !== 'recording') immersive(); if (event.code === 'Escape' && $('#stage-shell').classList.contains('immersive')) immersive(); });
-$('#dialog-close').onclick = () => $<HTMLDialogElement>('#dialog').close();
-$('#guide-open').onclick = () => modal('THE PROCESS', `<h2>A little foresight.<br>A lot of feeling.</h2><ol class="guide-list"><li><strong>Bring the music.</strong><p>Import an MP3, WAV, M4A, FLAC or OGG, up to 20 minutes. The reference track is available locally after downloading.</p></li><li><strong>Let the director listen.</strong><p>The whole song is analyzed for energy, spectral changes, tempo and beat alignment. Every 16-beat phrase gets a dance and camera plan. Upcoming transitions begin gathering energy before they arrive.</p></li><li><strong>Make it yours.</strong><p>Choose a palette, isolate layers, tune the energy and bloom. Correct BPM and beat offset for difficult tracks. Import animated GLB/FBX characters or matching Mixamo dance rigs.</p></li><li><strong>Capture the performance.</strong><p>Export records the GPU canvas and audio together in real time to WebM. UI overlays stay out of the video. Keep the app visible during capture.</p></li></ol><p class="small-note">${defaultCharacter.name} is the default character. Your selected performer and controls are saved automatically. Fifty mocap takes cover waves, locking, tutting, running man, kick steps, uprock, turns and Latin footwork. The director matches entry poses and movement speeds, blends compatible upper-body and footwork patterns, and sequences anticipation, suspension and release. Quiet music slows the movement. Deterministic foot planting and delayed joint accents add weight and follow-through. Automatic matching requires compatible humanoid bones. Section labels are musical estimates, not stem separation or semantic AI.</p>`);
-$('#gpu-details').onclick = async () => { modal('RENDER DIAGNOSTICS', '<h2>Your render engine</h2><pre id="gpu-output"></pre>'); const info = window.desktop ? await window.desktop.gpu() : undefined; $('#gpu-output').textContent = `${stage.rendererName}\n\nCanvas: ${stage.renderer.domElement.width} × ${stage.renderer.domElement.height}\nFPS: ${stage.fps}\nAnimation phrases: ${stage.actions.length}\n\n${info ? JSON.stringify(info, null, 2) : 'Browser preview. Launch the desktop app for the explicit D3D11 configuration.'}`; };
-
-$('#export-open').onclick = () => {
-  if (recording?.state === 'recording') { stopRecording(); return; }
-  if (!analysis) return toast('Import a track before exporting.');
-  modal('CAPTURE PERFORMANCE', `<h2>Take the stage with you.</h2><p>Record the full performance from the beginning, with audio, to a WebM video. Capture runs in real time at the current canvas size.</p><div class="export-spec"><span>CANVAS <strong>${stage.renderer.domElement.width} × ${stage.renderer.domElement.height}</strong></span><span>DURATION <strong>${timeLabel(analysis.duration)}</strong></span><span>FORMAT <strong>WebM / 60 fps target</strong></span></div><p class="small-note">Keep this window visible and sized consistently while recording. Export uses the current volume setting. Capture stops at the end of the track, or when you click Stop recording.</p><button id="record-start" class="button primary">${icon('record', 15)} Start recording</button>`);
-  $('#record-start').onclick = () => { void startRecording(); };
+document.addEventListener('drop', event => { event.preventDefault(); dragDepth = 0; $('#drop-overlay').classList.remove('visible'); const file = event.dataTransfer?.files[0]; if (file) take(file); });
+/** Anything dropped anywhere: a character to dance, or a song to dance to. */
+function take(file: File) { if (/\.(glb|fbx)$/i.test(file.name)) void importCharacter(file); else void importAudio(file); }
+settings.onDrop = take;
+window.desktop?.onImportFile(({ name, bytes }) => take(new File([new Uint8Array(bytes)], name)));
+// Where the dancer is, and the few things that depend on it.
+let mode: WindowMode | undefined;
+async function setView(desktop: boolean) {
+  if (!window.desktop) return;
+  if (recording?.state === 'recording') return toast('Stop recording first.');
+  await window.desktop.setOverlay(desktop);
+}
+setupDancerWindow(stage, { onMode: next => {
+  mode = next;
+  for (const [id, on] of [['view-desktop', next.enabled], ['view-stage', !next.enabled]] as const) $(`#${id}`).setAttribute('aria-checked', String(on));
+  const lock = $<HTMLInputElement>('#lock-dancer'); lock.checked = next.enabled && !next.controls; lock.disabled = !next.enabled;
+  $<HTMLInputElement>('#second-dancer').checked = next.second; $('#second-options').hidden = !next.second; $<HTMLInputElement>('#second-stagger').checked = next.staggerEffects;
+  recordFacts();
+} });
+$('#view-desktop').onclick = () => { void setView(true); }; $('#view-stage').onclick = () => { void setView(false); };
+$('#lock-dancer').onchange = event => { void window.desktop?.lockDancer((event.target as HTMLInputElement).checked); };
+$('#second-dancer').onchange = event => { const on = (event.target as HTMLInputElement).checked; void (on ? window.desktop?.addDancer() : window.desktop?.removeDancer())?.catch(error => toast(`The second dancer could not join: ${error instanceof Error ? error.message : error}`)); };
+$('#second-stagger').onchange = event => { void window.desktop?.staggerEffects((event.target as HTMLInputElement).checked); };
+const second: SecondDancer = { character: savedCharacter(characters.map(c => c.id), characters.find(c => c.id === 'arissa')?.id ?? characters[0].id, true), content: 'scene', handTrails: true };
+$<HTMLSelectElement>('#second-character').value = second.character;
+$('#second-character').onchange = event => { second.character = (event.target as HTMLSelectElement).value; savePreference('secondCharacter', second.character); };
+$('#overlay-content').onchange = event => { second.content = (event.target as HTMLSelectElement).value; showContent(stage, second.content); };
+$('#overlay-hand-trails').onchange = event => { second.handTrails = stage.overlayHandTrails = (event.target as HTMLInputElement).checked; };
+function fullScreen() { if (window.desktop) { if (!stage.overlayMode) void window.desktop.windowAction('fullscreen'); } else if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen(); }
+function keys(event: KeyboardEvent) {
+  if (/INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY/.test((event.target as HTMLElement).tagName ?? '') || loadingNow || event.ctrlKey || event.altKey || event.metaKey) return;
+  if (event.code === 'Space') { event.preventDefault(); if (recording?.state !== 'recording') void togglePlay(); }
+  if (event.code === 'KeyF' && recording?.state !== 'recording') fullScreen();
+  if (event.code === 'KeyD') markLiveDrop(event.shiftKey);
+  if (event.code === 'KeyN') newLiveSong();
+  if (event.code === 'Escape' && mode?.full) fullScreen();
+}
+document.addEventListener('keydown', keys); settings.onKey = keys;
+$('#gpu-details').onclick = async () => {
+  const report = $('#gpu-output'); if (!report.hidden) { report.hidden = true; return; }
+  const info = window.desktop ? await window.desktop.gpu() : undefined;
+  report.textContent = `${stage.rendererName}\n\nCanvas: ${stage.renderer.domElement.width} × ${stage.renderer.domElement.height}\nFrames per second: ${stage.fps}\nMoves loaded: ${stage.actions.length}${info ? `\n\n${JSON.stringify(info, null, 2)}` : ''}`; report.hidden = false;
 };
+
+// Recording needs an opaque picture, so the dancer takes the stage for it and goes back to the desktop afterwards.
+let backToDesktop = false;
+function recordFacts() {
+  const button = $<HTMLButtonElement>('#record-start'), on = recording?.state === 'recording', ready = !!analysis && !liveMode;
+  button.disabled = !on && !ready; if (!on) button.innerHTML = `${icon('record', 17)} Start recording`; button.classList.toggle('recording', on);
+  $('#record-title').textContent = on ? 'Recording' : ready ? split('', loadedName).name : 'Record the whole performance';
+  $('#record-note').textContent = on ? 'Leave the stage open and its size alone until the song ends.' : ready ? 'It plays from the top while Afterglow films it, sound and all.' : 'Choose a song first. It plays from the top while Afterglow films it, sound and all.';
+  $('#record-length').textContent = ready ? timeLabel(analysis.duration) : '0:00'; $('#record-size').textContent = mode?.enabled ? 'Size of the stage' : stage.recordingSize().join(' × ');
+}
+async function toggleRecording() {
+  if (recording?.state === 'recording') return stopRecording();
+  if (liveMode || !analysis) return toast('Choose a song to record. Live music can’t be filmed from the start.');
+  if (stage.overlayMode && window.desktop) { await window.desktop.setOverlay(false); backToDesktop = true; await new Promise(done => setTimeout(done, 600)); }
+  await startRecording();
+}
+$('#record-start').onclick = () => { void toggleRecording(); };
 async function startRecording() {
   try {
     await stage.ready; if (!audio.buffer) return;
     const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(type => MediaRecorder.isTypeSupported(type));
-    if (!mime) throw new Error('WebM recording is not supported by this renderer.');
+    if (!mime) throw new Error('This computer cannot record WebM video.');
     audio.pause(); await audio.seek(0); recordChunks = [];
-    const stream = stage.renderer.domElement.captureStream(60); for (const track of audio.recording.stream.getAudioTracks()) stream.addTrack(track);
+    stage.setRecording(true); const stream = stage.renderer.domElement.captureStream(60); for (const track of audio.recording.stream.getAudioTracks()) stream.addTrack(track);
     recording = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 16_000_000, audioBitsPerSecond: 192_000 });
     recording.ondataavailable = event => { if (event.data.size) recordChunks.push(event.data); };
-    recording.onerror = () => { toast('Recording failed. Try Balanced quality.'); stopRecording(); };
+    recording.onerror = () => { toast('Recording stopped. Try the lighter picture quality.'); stopRecording(); };
     recording.onstop = async () => {
-      stream.getVideoTracks().forEach(track => track.stop()); lockTransport(false); $('#export-open').innerHTML = `${icon('record', 15)} Export video`; $('#export-open').classList.remove('recording');
+      stream.getVideoTracks().forEach(track => track.stop()); stage.setRecording(false); lockTransport(false); recordFacts();
+      if (backToDesktop) { backToDesktop = false; void setView(true); }
       const blob = new Blob(recordChunks, { type: mime }); recordChunks = [];
       if (!blob.size) return;
-      try { if (window.desktop) { const saved = await window.desktop.saveVideo(new Uint8Array(await blob.arrayBuffer())); toast(saved ? 'Performance saved.' : 'Save canceled.'); } else { download(blob, 'Afterglow-performance.webm'); toast('Performance exported.'); } } catch (error) { toast(`Could not save video: ${error instanceof Error ? error.message : error}`); }
+      try { if (window.desktop) { const saved = await window.desktop.saveVideo(new Uint8Array(await blob.arrayBuffer())); if (saved) toast('Your video is saved.'); } else { download(blob, 'Afterglow-performance.webm'); toast('Your video is saved.'); } } catch (error) { toast(`The video could not be saved: ${error instanceof Error ? error.message : error}`); }
     };
-    lockTransport(true); recordingStart = performance.now(); recording.start(1000); await audio.play(); syncPlay(); $<HTMLDialogElement>('#dialog').close(); $('#export-open').classList.add('recording');
-  } catch (error) { toast(error instanceof Error ? error.message : 'Could not record.'); if (recording?.state === 'recording') stopRecording(); else lockTransport(!analysis); }
+    lockTransport(true); recordingStart = performance.now(); recording.start(1000); await audio.play(); syncPlay(); recordFacts();
+  } catch (error) { toast(error instanceof Error ? error.message : 'Recording could not start.'); if (recording?.state === 'recording') stopRecording(); else lockTransport(!analysis); }
 }
 function stopRecording() { if (recording?.state === 'recording') { audio.pause(); syncPlay(); recording.stop(); } }
 function download(blob: Blob, name: string) { const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
 
-setupOverlay(stage, { recording: () => recording?.state === 'recording', togglePlay: () => { void togglePlay(); }, toast });
-persistControls(['#intensity', '#model-lighting', '#bloom', '#effects', '#environment', '#color-mode', '#color-pace', '#camera', '#quality', '#lookahead', '#dance-pace', '#dance-style', '#backup-dancers', '#backup-stagger', '#fluidity', '#complexity', '#joint-sync', '#reduce-motion', '[data-layer]', '#volume', '#demo-track']);
+persistControls(['#intensity', '#model-lighting', '#bloom', '#effects', '#environment', '#finish', '#finish-strength', '#finish-scan', '#finish-fringe', '#finish-track', '#finish-grain', '#retro-tempo', '#retro-pulse', '#visual-sync', '#latency-compensation', '#color-mode', '#color-pace', '#camera', '#quality', '#frame-rate', '#lookahead', '#dance-pace', '#dance-style', '#backup-dancers', '#backup-stagger', '#backup-couples', '#marshmallow-mode', '#fluidity', '#complexity', '#joint-sync', '#reduce-motion', '[data-layer]', '[data-moment]', '#volume'], 'studio', settings.root);
+persistControls(['#overlay-content', '#overlay-hand-trails'], 'overlay.primary', settings.root);
 const savedPalette = readPreference('palette');
-if (typeof savedPalette === 'string' && savedPalette in palettes) document.querySelector<HTMLButtonElement>(`[data-palette="${savedPalette}"]`)?.click();
+if (typeof savedPalette === 'string' && savedPalette in palettes) settings.root.querySelector<HTMLButtonElement>(`[data-palette="${savedPalette}"]`)?.click();
 if (readPreference('loop') === true) $('#loop').click();
-if (readPreference('immersive') === true) immersive();
-window.desktop?.onControllerCommand(request => {
-  if (request.action === 'volume') {
-    const volume = $<HTMLInputElement>('#volume'); volume.value = String(Math.max(0, Math.min(100, request.value ?? 0))); volume.dispatchEvent(new Event('input')); return;
-  }
-  if (!analysis || recording?.state === 'recording' || $<HTMLButtonElement>('#play').disabled) return;
-  if (request.action === 'toggle') void togglePlay();
-  if (request.action === 'seek') void audio.seek(request.value ?? 0);
-  if (request.action === 'loop') $('#loop').click();
-});
-const publishDuet = duetSource(stage, audio, () => analysis, () => { void togglePlay(); }, () => ({
-  title: loadedName || 'No track loaded', volume: Number($<HTMLInputElement>('#volume').value), loop,
-  locked: recording?.state === 'recording' || $<HTMLButtonElement>('#play').disabled, loaded: !!analysis,
-}));
-const bootTime = performance.now();
-function animate() {
+/** Everything the floating controls can ask for. */
+function command({ action, value }: ControllerCommand) {
+  stillness.wake(performance.now());
+  if (action === 'settings') return void settings.open(value as Pane | undefined).catch(error => toast(String(error)));
+  if (action === 'volume') { const volume = $<HTMLInputElement>('#volume'); volume.value = String(Math.max(0, Math.min(100, Number(value) || 0))); volume.dispatchEvent(new Event('input', { bubbles: true })); return; }
+  if (action === 'cancel') return cancelLoad();
+  if (action === 'record') return void toggleRecording();
+  if (recording?.state === 'recording') return;
+  if (action === 'live') return toggleLive();
+  if (action === 'previous') return stepSong(-1);
+  if (action === 'next') return stepSong(1);
+  if (action === 'take') return $('#take-next').click();
+  if (action === 'view') return void setView(!stage.overlayMode);
+  if (!analysis || $<HTMLButtonElement>('#play').disabled) return;
+  if (action === 'toggle') void togglePlay();
+  if (action === 'seek') void audio.seek(Number(value) || 0);
+}
+let beatLevel = 0;
+/** What the floating controls show: one title, one line under it, and the state of every button. */
+function transport(): TransportInfo {
+  const dance = stage.danceState, busy = recording?.state === 'recording';
+  const step = analysis && dance.move && (liveMode ? live.analyzer.listening : audio.playing) ? dance.flavor ? `${dance.move} · ${dance.flavor}` : dance.move : '';
+  return {
+    title: liveMode ? liveTitle() : loadedName ? split('', loadedName).name : 'Pick a song', dancer: performer.name, thumb: performer.thumb, crop: performer.crop, notice, loading: loadingNow, recording: busy, songs: songs.songs.length,
+    note: busy ? `Recording · ${timeLabel((performance.now() - recordingStart) / 1000)}` : step || (liveMode ? 'Play something anywhere' : analysis ? split('', loadedName).artist || performer.name : 'Or let it follow this computer'),
+    tempo: liveMode ? liveTempo() : undefined, beat: liveMode ? Math.round(beatLevel * 100) / 100 : undefined,
+    volume: Number($<HTMLInputElement>('#volume').value), loop, locked: busy || $<HTMLButtonElement>('#play').disabled, loaded: !!analysis, live: liveMode,
+  };
+}
+window.desktop?.onControllerCommand(command);
+const clock = () => liveMode ? { time: live.time(sync.delay), playing: live.analyzer.listening, duration: analysis.duration } : { time: audio.time, playing: audio.playing, duration: audio.duration };
+const publishDuet = duetSource(stage, clock, () => analysis, portable, () => { void togglePlay(); }, transport, () => second);
+if (!window.desktop) {
+  // In a browser the same controls float over the page itself.
+  const host = document.createElement('div'); document.body.append(host);
+  const controls = mountControls(host, { command: (action, value) => command({ action, value }), drop: take });
+  setInterval(() => controls.receive({ ...transport(), ...clock(), sentAt: performance.timeOrigin + performance.now() }), 100);
+}
+const bootTime = performance.now(), frameClock = new FrameClock();
+let renderVisible = true;
+window.desktop?.onRenderVisible(visible => { renderVisible = visible; });
+let lastUi = -Infinity, dancing = '', litEffects = '';
+const effectNames: Record<string, string> = { burst: 'Starburst', fan: 'Light fan', floor: 'Floor echo', comet: 'Comet cascade', riser: 'Gathering light', ...Object.fromEntries(momentCatalog.map(m => [m.id, m.label])) };
+/** What is lighting the stage now, and what comes next. */
+function showEffects(show: typeof stage.spectacle.state, time: number) {
+  const playing = stage.moments.playing, key = playing.join();
+  if (key !== litEffects) { litEffects = key; all('[data-row]').forEach(row => row.toggleAttribute('data-playing', playing.includes(row.dataset.row!))); }
+  const now = [...new Set([...playing, ...show.active.map(event => event.type)])].map(type => effectNames[type]).join(' · ');
+  const moment = stage.settings.effects ? stage.spectacle.plan.moments.find((m: any) => m.time > time && stage.settings.moments[m.type] !== false) : undefined;
+  const next = !show.next || moment && moment.time < show.next.time ? moment : show.next;
+  setText('#show-live', !stage.settings.effects ? 'Effects are off.' : now || (next && analysis ? `${effectNames[next.type]} in ${(next.time - time).toFixed(1)} s` : 'Scored to your song, part by part.'));
+}
+for (const type of ['pointerdown', 'wheel', 'keydown', 'input', 'resize']) addEventListener(type, () => stillness.wake(performance.now()), { capture: true, passive: true });
+/** Paused, with nothing left to move: the same picture does not need drawing sixty times a second. */
+function resting(now: number) {
+  if (!analysis || audio.playing || liveMode || recording?.state === 'recording' || stage.moments.previewing) { stillness.wake(now, 600); return false; }
+  const box = stage.overlayFrame; return stillness.rests(now, `${audio.time}|${stage.characterId}|${stage.cast}|${box ? `${box.x},${box.y},${box.width},${box.height}` : ''}|${JSON.stringify(stage.settings)}`);
+}
+function animate(now = performance.now()) {
   requestAnimationFrame(animate);
-  const time = analysis ? audio.time : (performance.now() - bootTime) / 1000;
+  if (!frameClock.due(now, (!renderVisible || document.hidden) && recording?.state !== 'recording' || resting(now) ? 4 : stage.settings.frameRate === 'display' ? Infinity : 60)) return;
+  // What the listener hears, not what the audio graph has scheduled. Export
+  // records the graph directly, so it uses graph time with no trim.
+  const exporting = recording?.state === 'recording';
+  const time = liveMode ? live.time(sync.delay) : analysis ? exporting ? audio.time : audio.heardTime(sync.delay, sync.compensate) : (performance.now() - bootTime) / 1000;
+  if (liveMode) liveFrame(time);
   const frame = analysis ? sampleAt(analysis, time, stage.settings.lookahead) : undefined;
   if (frame?.phrase) stage.previousMove = analysis.phrases[Math.max(0, frame.phrase.index - 1)].move;
-  stage.render(time, frame);
+  stage.render(time, frame); beatLevel = frame && live.analyzer.listening ? Math.max(beatLevel * .86, Math.min(1, frame.beat ?? 0)) : 0;
   publishDuet(time);
+  // Text and inspector updates do not need to run at the dancer's frame rate.
+  if (now - lastUi < 100) return;
+  lastUi = now;
   const show = stage.spectacle.state;
-  setText('#stage-scene', `${show.name.toUpperCase()} / ${stage.settings.palette.toUpperCase()}`);
-  const effectNames: Record<string, string> = { burst: 'Starburst', fan: 'Light fan', floor: 'Floor echo', comet: 'Comet cascade', riser: 'Gathering light' };
-  setText('#show-live', show.active.length ? [...new Set(show.active.map(event => effectNames[event.type]))].join(' · ') : show.next ? `${effectNames[show.next.type]} in ${(show.next.time - time).toFixed(1)}s` : 'Light sweeps, starbursts and floor echoes, scored to your track.');
-  setText('#fps', `${stage.fps || '—'} FPS`);
+  showEffects(show, time);
+  setText('#fps', `${stage.fps || '—'} frames a second`); songs.mark(songs.current, audio.playing && !liveMode);
+  if (audio.playing) setText('#latency-note', sync.compensate ? `Your speakers run ${Math.round(audio.latency * 1000)} ms behind, and the picture waits for them.` : 'The picture runs ahead of slow speakers and headphones.');
   setText('#backup-status', backupStatus());
+  setText('#marshmallow-status', marshmallowStatus());
   if (analysis && frame) {
-    setText('#dance-live', `${stage.danceState.move} · ${stage.danceState.pace <= .5 ? 'HALF-TIME' : 'FULL GROOVE'}`); setText('#current-time', timeLabel(time)); $<HTMLInputElement>('#seek').value = String(time); $('#playhead').style.left = `${time / analysis.duration * 100}%`;
-    setText('#frame-section', `${frame.section?.kind.toUpperCase()} / ${stage.danceState.combo.toUpperCase()}`);
-    setText('#motion-name', stage.danceState.move); setText('#combo-name', stage.danceState.combo); setText('#combo-next', `Then ${stage.danceState.next}`);
-    $('#tension-fill').style.width = `${Math.max(stage.danceState.tension, stage.danceState.release) * 100}%`;
-    $('#choreo-live').classList.toggle('release', stage.danceState.release > .5); setText('#combo-phase', stage.danceState.release > .5 ? 'RELEASE' : stage.danceState.gap ? 'FREEZE' : stage.danceState.role === 'surge' ? 'SURGE' : stage.danceState.tension > .15 ? 'BUILDING' : stage.danceState.vocal > .6 ? 'WITH THE VOCAL' : stage.danceState.blended ? 'IN FLOW' : 'ON THE BEAT');
-    setText('#next-cue', frame.nextCue?.label || 'Final movement'); setText('#cue-countdown', frame.nextCue ? `In ${(frame.nextCue.time - time).toFixed(1)}s · prepared ahead` : 'Let the last note linger.');
-    document.querySelectorAll('.beat-dots i').forEach((el, i) => el.classList.toggle('active', audio.playing && ((Math.floor(frame.beatPosition) % 4) + 4) % 4 === i));
+    const dance = stage.danceState;
+    setText('#current-time', timeLabel(time)); $<HTMLInputElement>('#seek').value = String(time); $('#playhead').style.transform = `translateX(${(Math.min(1, time / analysis.duration) * 100).toFixed(3)}cqw)`;
+    setText('#dance-live', dance.flavor || (dance.pace <= .5 ? 'Half-time' : 'Full groove'));
+    setText('#combo-name', dance.move); setText('#combo-next', dance.next ? `${dance.combo}, then ${dance.next}` : dance.combo);
+    if (dance.move !== danced) lightMove(dance.move);
+    if (dance.flavor !== dancing) { dancing = dance.flavor; for (const card of styleCards) card.toggleAttribute('data-dancing', danceStyles[card.dataset.style as keyof typeof danceStyles].label === dancing); }
+    $('#tension-fill').style.transform = `scaleX(${Math.max(dance.tension, dance.release)})`;
+    $('#choreo-live').classList.toggle('release', dance.release > .5); setText('#combo-phase', dance.release > .5 ? 'Release' : dance.gap ? 'Freeze' : dance.role === 'surge' ? 'Surge' : dance.tension > .15 ? 'Building' : dance.vocal > .6 ? 'With the vocal' : dance.blended ? 'In flow' : 'On the beat');
   }
-  if (recording?.state === 'recording') setText('#export-open', `● Stop recording · ${timeLabel((performance.now() - recordingStart) / 1000)}`);
+  if (recording?.state === 'recording') $('#record-start').innerHTML = `${icon('stop', 17)} Stop at ${timeLabel((performance.now() - recordingStart) / 1000)}`;
 }
 animate();
 // Local diagnostics used by the automated desktop smoke test.
-window.__afterglow = { stage, audio, getAnalysis: () => analysis, loadTrack, sampleAt, startRecording, stopRecording, getRecording: () => recording?.state, getTrackName: () => loadedName };
+window.__afterglow = { settings, songs, openSettings: (pane?: Pane) => settings.open(pane), loadSong, command, transport, control: $, stage, audio, live, goLive, stopLive, isLive: () => liveMode, getAnalysis: () => analysis, loadTrack, sampleAt, startRecording, stopRecording, getRecording: () => recording?.state, getTrackName: () => loadedName, worldCount: worlds.length };

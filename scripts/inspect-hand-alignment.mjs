@@ -1,11 +1,12 @@
 import { _electron as electron } from 'playwright';
+import { dancerWindow } from './app-windows.mjs';
 import { writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
 const app = await electron.launch({ args: ['.', '--verify'], env });
 try {
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach(w => w.hide()));
-  const page = await app.firstWindow(); await page.waitForFunction(() => window.__afterglow?.stage?.model); await page.evaluate(() => window.__afterglow.stage.ready);
+  const page = await dancerWindow(app); await page.waitForFunction(() => window.__afterglow?.stage?.model); await page.evaluate(() => window.__afterglow.stage.ready);
   const gpu = await page.evaluate(() => window.desktop.gpu());
   const rows = [];
   for (const id of ['grace', 'leon', 'arissa']) {
@@ -44,7 +45,7 @@ try {
         }
         motions.push({clip:clip.name,maxWristBendDifference:maxError});
       }
-      return { id:s.characterId, target, source, motions, renderer:s.rendererName, dpr:s.renderer.getPixelRatio(), samples:s.composer.renderTarget1.samples };
+      return { id:s.characterId, target, source, motions, renderer:s.rendererName, dpr:s.pipeline.heroRatio, samples:s.pipeline.hero.samples };
     }));
   }
   await writeFile(`artifacts/hand-alignment-${process.argv.includes('--after') ? 'after' : 'before'}.json`,JSON.stringify({rows,gpu},null,2)); console.log(JSON.stringify(rows));

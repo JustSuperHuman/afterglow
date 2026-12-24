@@ -1,16 +1,19 @@
 import { _electron as electron } from 'playwright';
+import { dancerWindow } from './app-windows.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { motionCatalog } from '../src/motions.mjs';
+import path from 'node:path';
+import { assetManifest } from './asset-manifest.mjs';
+import { moveCatalog } from '../src/moves.mjs';
 const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;
 await mkdir('artifacts/rigs',{recursive:true});
 const app=await electron.launch({args:['.','--verify'],env,timeout:60000});
-const errors=[],results=[];
+const errors=[],results=[],installed=assetManifest(path.resolve('assets/public')).models.map(file=>path.basename(file).replace(/\.[^.]+$/,''));
 try {
- const page=await app.firstWindow();page.on('pageerror',e=>errors.push(e.message));
+ const page=await dancerWindow(app);page.on('pageerror',e=>errors.push(e.message));
  await page.waitForFunction(()=>window.__afterglow?.stage?.model,null,{timeout:60000});
  await page.evaluate(()=>window.__afterglow.stage.ready);
- for(const id of (process.env.AFTERGLOW_VERIFY_CHARACTERS?.split(',') ?? ['samus','mario','hornet','spider-man-bnd'])){
+ for(const id of (process.env.AFTERGLOW_VERIFY_CHARACTERS?.split(',') ?? ['samus','mario','hornet','spider-man-bnd'].filter(id=>installed.includes(id)))){
   const result=await page.evaluate(async id=>{
    const {stage}=window.__afterglow;await stage.loadCharacter(id);
    const d=stage.director, options={style:stage.settings.danceStyle,complexity:stage.settings.complexity,fluidity:stage.settings.fluidity,pace:stage.settings.dancePace,jointSync:0};
@@ -39,5 +42,5 @@ try {
  }
  await writeFile(process.env.AFTERGLOW_RIG_REPORT ?? 'artifacts/rigs/runtime-verification.json',JSON.stringify({results,errors},null,2));
  assert.deepEqual(errors,[]);
- for(const r of results){assert.equal(r.clips,motionCatalog.length);assert.equal(r.motions.length,motionCatalog.length);assert.equal(r.unweighted,0);assert.equal(r.invalidWeights,0);for(const m of r.motions){assert.ok(m.finite,`${r.id}/${m.motion}: finite`);assert.ok(m.minimumFoot>-.08,`${r.id}/${m.motion}: grounding`);assert.ok(m.maxRadius<8,`${r.id}/${m.motion}: skin deformation`);assert.ok(m.seekError<1e-6,`${r.id}/${m.motion}: deterministic seeking`);assert.ok(m.movement>.01,`${r.id}/${m.motion}: movement`);}}
+ for(const r of results){assert.equal(r.clips,moveCatalog.length);assert.equal(r.motions.length,moveCatalog.length);assert.equal(r.unweighted,0);assert.equal(r.invalidWeights,0);for(const m of r.motions){assert.ok(m.finite,`${r.id}/${m.motion}: finite`);assert.ok(m.minimumFoot>-.08,`${r.id}/${m.motion}: grounding`);assert.ok(m.maxRadius<8,`${r.id}/${m.motion}: skin deformation`);assert.ok(m.seekError<1e-6,`${r.id}/${m.motion}: deterministic seeking`);assert.ok(m.movement>.01,`${r.id}/${m.motion}: movement`);}}
 }finally{await app.close();}

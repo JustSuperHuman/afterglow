@@ -1,4 +1,5 @@
 import { _electron as electron } from 'playwright';
+import { control, dancerWindow, loadSong } from './app-windows.mjs';
 import { writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -9,17 +10,16 @@ const executablePath = process.env.AFTERGLOW_PACKAGE_PATH;
 const app = await electron.launch(executablePath ? { executablePath: path.resolve(executablePath), args: ['--verify'], env } : { args: ['.', '--verify'], env });
 const errors = [];
 try {
-  const page = await app.firstWindow();
+  const page = await dancerWindow(app);
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.waitForFunction(() => window.__afterglow?.stage?.model, null, { timeout: 60000 });
   await page.evaluate(() => window.__afterglow.stage.ready);
-  await page.locator('#demo-track').selectOption(id);
-  await page.locator('#demo').click();
-  await page.waitForFunction(() => window.__afterglow.getAnalysis()?.choreography?.length, null, { timeout: 90000 });
-  await page.locator('#play').click();
+  await loadSong(page, id);
+  await page.waitForFunction(() => !window.__afterglow.isLive() && window.__afterglow.getAnalysis()?.choreography?.length, null, { timeout: 90000 });
+  await control(page, '#play').click();
   await page.waitForFunction(() => window.__afterglow.audio.time > 2);
-  await page.locator('#play').click();
+  await control(page, '#play').click();
   const result = await page.evaluate(async () => {
     const { stage, audio, getAnalysis, getTrackName, sampleAt } = window.__afterglow, data = getAnalysis();
     const time = data.cues.find(c => c.type === 'impact')?.time ?? data.duration / 2;

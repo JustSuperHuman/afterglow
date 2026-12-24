@@ -1,21 +1,97 @@
 import * as THREE from 'three';
 import type { RigRest } from './retarget';
+import { partnerOffset } from './marshmallow.mjs';
 
 const ease = (n: number) => { const u = THREE.MathUtils.clamp(n, 0, 1); return u * u * (3 - 2 * u); };
 
+/**
+ * The backups' 16-count group phrases, in beats after their entrance drop, and the
+ * couples dances held in the gaps that follow (not the short 32-count one): `beat`
+ * starts a couple and `room` is the longest it may run. `start` opens the finale.
+ */
+function phrasePlan(duration: number, drop: number, period: number) {
+  const start = Math.max(drop + 8 * period, duration - Math.min(6, 12 * period));
+  const phrases: number[] = [], couples: { beat: number; room: number }[] = [];
+  for (let beat = 8, phrase = 0; drop + (beat + 16) * period < start; beat += [40, 56, 32][phrase++ % 3]) {
+    phrases.push(beat);
+    // Two counts to breathe either side of the couple.
+    const gap = [40, 56, 32][phrase % 3];
+    if (gap >= 40) couples.push({ beat: beat + 18, room: Math.min(32, gap - 20) });
+  }
+  return { start, phrases, couples };
+}
+
 /** Musical, seekable ensemble cues. Leave the entrance and ordinary canon intact. */
 export function ensembleCue(time: number, duration: number, drop: number, period: number) {
-  const start = Math.max(drop + 8 * period, duration - Math.min(6, 12 * period));
+  const { start, phrases } = phrasePlan(duration, drop, period);
   const finale = duration - start >= 2 ? ease((time - start) / ((duration - start) * .38)) : 0;
   const progress = finale ? THREE.MathUtils.clamp((time - start) / (duration - start), 0, 1) : 0;
   let together = 0;
-  for (let beat = 8, phrase = 0; drop + (beat + 16) * period < start; beat += [40, 56, 32][phrase++ % 3]) {
+  for (const beat of phrases) {
     const count = (time - drop) / period - beat;
-    // Six-count easing bounds the four-beat backup's slowdown at 100%:
-    // its playback clock can pause but can never reverse.
-    together = Math.max(together, ease(count / 6) * ease((16 - count) / 6));
+    // The backups close up over ten counts, from the breath before the phrase, so the
+    // one four beats behind never dances faster than 1.6 times. Six counts to fall back bounds its
+    // slowdown at 100%: its playback clock can pause but can never reverse.
+    together = Math.max(together, ease((count + 2) / 10) * ease((16 - count) / 6));
   }
   return { together: together * (1 - finale), finale, progress };
+}
+
+/** Two-person captures the lead can dance with a backup, in rotation order (group-move library). */
+export const coupleDances = [
+  { id: 'salsa-couple-1', label: 'Salsa couple' },
+  { id: 'chicken-duet', label: 'Chicken dance duet' },
+  { id: 'salsa-couple-2', label: 'Salsa couple II' },
+  { id: 'salsa-couple-3', label: 'Salsa couple III' },
+  { id: 'chicken-duet-2', label: 'Chicken dance duet II' },
+  { id: 'salsa-couple-4', label: 'Salsa couple IV' },
+];
+/** Both halves of one capture: floor paths in metres (framed so A starts on the left). */
+export type CoupleTake = { pair: string; label: string; duration: number; fps: number; turn: number; a: { path: number[] }; b: { path: number[] } };
+type Mark = { x: number; z: number; turn: number };
+/** Beats to walk into hold (and back to the marks at the end). */
+const COUPLE_IN = 3;
+/** Stage units per capture metre: the lead stands 2.5 tall, a person about 1.75 m. */
+const STAGE_METRE = 2.5 / 1.75;
+const turnTowards = (from: number, to: number, u: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * u;
+
+/**
+ * The couples dance in play, or undefined. The backups take turns partnering the lead:
+ * both walk to a spot between the lead's mark and the partner's, dance the two halves
+ * of one capture on its own floor paths, then walk back. The other backup steps wide.
+ * `blocked(start, end)` skips a window that would clash with another group routine.
+ */
+export function coupleCue(time: number, duration: number, drop: number, period: number, takes: CoupleTake[], marks: Mark[], blocked?: (start: number, end: number) => boolean) {
+  if (!takes.length || marks.length < 2) return undefined;
+  const { start, couples } = phrasePlan(duration, drop, period);
+  for (let index = 0; index < couples.length; index++) {
+    const take = takes[index % takes.length], beats = THREE.MathUtils.clamp(Math.ceil(take.duration / period) + 2 * COUPLE_IN, 16, couples[index].room);
+    const from = drop + couples[index].beat * period, to = from + beats * period;
+    if (to > start - 2 * period) break;
+    if (time < from || time >= to) continue;
+    if (blocked?.(from, to)) return undefined;
+    const slot = index % 2, mark = marks[slot], b = (time - from) / period, dance = beats - COUPLE_IN;
+    // The capture's A partner starts on the left, so whoever is on the left dances A.
+    const partnerRole = mark.x < 0 ? 'a' : 'b', leadRole = partnerRole === 'a' ? 'b' : 'a';
+    const clip = (beat: number) => THREE.MathUtils.clamp((beat - COUPLE_IN) * period, 0, take.duration);
+    const centre = { x: mark.x * .4, z: mark.z * .4 }, at = Math.min(b, dance);
+    // In hold: walk in over three counts, out over the last three.
+    const hold = ease(b / COUPLE_IN) * (1 - ease((b - dance) / COUPLE_IN));
+    const place = (role: 'a' | 'b', home: Mark) => {
+      const o = partnerOffset(take, role, clip(at));
+      return { x: THREE.MathUtils.lerp(home.x, centre.x + o.x * STAGE_METRE, hold), z: THREE.MathUtils.lerp(home.z, centre.z + o.z * STAGE_METRE, hold), yaw: turnTowards(home.turn, -take.turn, hold) };
+    };
+    const other = marks[1 - slot];
+    return {
+      index, slot, label: take.label, time: clip(b), progress: b / beats,
+      // The routine owns the body once both are in hold, and hands back before they walk home.
+      weight: ease(b - COUPLE_IN) * (1 - ease(b - (dance - 1))),
+      lead: { id: `${take.pair}/${leadRole}`, ...place(leadRole, { x: 0, z: 0, turn: 0 }) },
+      partner: { id: `${take.pair}/${partnerRole}`, ...place(partnerRole, mark) },
+      aside: { x: other.x * (1 + .3 * hold), z: other.z * (1 + .25 * hold), yaw: other.turn },
+    };
+  }
+  return undefined;
 }
 
 function rotate(bone: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3) {
@@ -47,7 +123,7 @@ type Actor = { rig: RigRest; performer: THREE.Object3D };
 export function settle(actor: Actor, weight: number) {
   const { rig, performer } = actor;
   for (const b of rig.values()) { b.node.quaternion.slerp(b.rotation, weight); b.node.position.lerp(b.position, weight); }
-  performer.quaternion.slerp(new THREE.Quaternion(), weight); performer.position.y *= 1 - weight;
+  performer.quaternion.slerp(new THREE.Quaternion(), weight); performer.position.multiplyScalar(1 - weight);
   performer.updateMatrixWorld(true);
   // Lower both arms from the bind pose; the participating arm is raised below.
   for (const side of ['left', 'right']) {

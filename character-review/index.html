@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f2ed">
+  <title>Character library · JustSomethin</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='rgb(44,50,40)'/%3E%3Ctext x='19' y='46' font-family='Georgia' font-size='45' fill='rgb(244,242,237)'%3Ej.%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="JustSomethin character library"><span class="brand-mark" aria-hidden="true">j.</span><span>JustSomethin<span class="brand-sub">Character workspace</span></span></a>
+    <div class="workspace"><span class="online-dot"></span><span>Local collection</span><span class="workspace-path" id="workspace-path">F:\JustSomethin</span></div>
+  </header>
+  <main>
+    <div class="intro">
+      <div><p class="eyebrow">THE CHARACTER LIBRARY</p><h1>Choose who stays.</h1><p class="lede">Take a closer look. Check off your keepers and remove the characters you’re done with.</p></div>
+      <div class="summary"><span id="total-count">—</span><span>characters<br>in the workspace</span></div>
+    </div>
+    <div class="toolbar">
+      <nav class="tabs" aria-label="Library views">
+        <button class="tab active" data-view="all">All characters <span id="count-all">0</span></button>
+        <button class="tab" data-view="unreviewed">To review <span id="count-unreviewed">0</span></button>
+        <button class="tab" data-view="kept">Keepers <span id="count-kept">0</span></button>
+        <button class="tab" data-view="deleted">Deleted <span id="count-deleted">0</span></button>
+      </nav>
+      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg><input id="search" type="search" placeholder="Find a character…" aria-label="Find a character"></label>
+    </div>
+    <div class="collection-bar"><span id="results-label" aria-live="polite">Loading your collection…</span><div><button class="text-button" id="select-visible">Select visible</button><button class="text-button" id="refresh" title="Scan the workspace again">Refresh</button></div></div>
+    <div class="grid" id="grid" aria-label="Characters"></div>
+    <div id="empty" class="empty" hidden><span class="empty-mark">↗</span><h2 id="empty-title">Nothing here yet.</h2><p id="empty-description"></p></div>
+    <div class="page-note"><span>YOUR FILES, IN ONE PLACE</span><p>Keep decisions are saved. Deletion permanently removes the model and its dedicated assets.</p></div>
+  </main>
+  <aside class="selection-bar" id="selection-bar" hidden aria-label="Selected characters">
+    <span class="selection-count" id="selection-count">0</span><span id="selection-label">characters selected</span>
+    <button class="text-button" id="clear-selection">Clear</button><div class="bar-spacer"></div>
+    <button class="button button-secondary" id="keep-selected">Mark as keepers</button><button class="button button-danger" id="remove-selected">Delete selected</button>
+  </aside>
+  <dialog id="details" class="detail-dialog">
+    <button class="close-button" id="close-details" aria-label="Close character details">×</button>
+    <div class="detail-stage" id="detail-stage"><img id="detail-image" alt=""><div id="model-viewer" hidden></div><div id="viewer-status" class="viewer-status" hidden role="status"></div></div>
+    <div class="detail-info"><p class="eyebrow" id="detail-group"></p><h2 id="detail-name"></h2><p id="detail-style"></p><div class="detail-views" id="detail-views"></div>
+      <div class="file-info"><span id="detail-format"></span><span id="detail-size"></span></div><code id="detail-path"></code>
+      <p class="source-note" id="detail-source"></p><div class="detail-actions"><button class="button button-primary" id="detail-keep">Keep this character</button><button class="button button-secondary" id="detail-open">Open folder</button></div><button class="text-button detail-remove" id="detail-remove">Select for deletion</button>
+    </div>
+  </dialog>
+  <dialog id="confirmation" class="confirmation-dialog">
+    <div class="confirmation-icon" aria-hidden="true">−</div><h2>Delete these characters permanently?</h2><p>This deletes their models, previews, dedicated textures, and source files. There is no restore.</p>
+    <ul id="confirmation-list"></ul><p class="source-note">Shared assets used by the remaining characters are kept.</p><div class="confirmation-actions"><button class="button button-secondary" id="cancel-removal">Cancel</button><button class="button button-danger" id="confirm-removal">Delete permanently</button></div>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <div class="error-banner" id="error" role="alert" hidden></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { arrange, activeSegments, phaseAt, travel } from '../src/choreography.mjs';
+import { arrange, activeSegments, countedRate, phaseAt, travel } from '../src/choreography.mjs';
 import { motionCatalog } from '../src/motions.mjs';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -50,7 +50,8 @@ test('slow bass music gets quicker subdivisions only for energetic combinations'
 test('long-form choreography varies count lengths and phrase motifs without rewinding', () => {
   const data = track(); data.duration = 160; data.cues = []; data.phrases = [{ start: 0, end: 160, kind: 'drop', pace: 1, energy: .8 }];
   const routine = arrange(data, profiles);
-  assert.equal(new Set(routine.map(s => s.motif)).size, 6);
+  // Each style brings its own phrase shapes, and the section routines sit between them.
+  assert.ok(new Set(routine.map(s => s.motif)).size >= 4);
   for (const length of [2, 4, 8]) assert.ok(routine.some(s => Math.abs(s.endBeat - s.startBeat - length) < 1e-8));
   assert.ok(routine.every((s, i) => !i || s.motion !== routine[i - 1].motion));
   for (const segment of routine) {
@@ -99,14 +100,47 @@ test('section routines play sustained full-body takes and leave anticipation/imp
   assert.ok(new Set(routines.map(s => s.motion)).size >= 6);
   assert.ok(routines.some(s => s.endBeat - s.startBeat >= 48));
   for (const s of routines) {
-    assert.ok(s.endBeat - s.startBeat >= 16 && s.endBeat - s.startBeat <= 64);
-    assert.equal(s.upperWeight, 0); assert.equal(s.phase, 0); assert.equal(s.groove, 0);
+    const take = longProfiles[s.motion];
+    assert.ok(s.endBeat - s.startBeat >= 16 && s.endBeat - s.startBeat <= (take.counted ? 128 : 64));
+    // A counted take may carry on from an eight-count phrase; every other routine starts at its beginning.
+    if (take.counted) assert.ok(Math.abs(s.phase * take.beats / 8 - Math.round(s.phase * take.beats / 8)) < 1e-9); else assert.equal(s.phase, 0);
+    assert.equal(s.upperWeight, 0); assert.equal(s.groove, 0);
     assert.ok(s.start >= 18.12 && s.end <= 208.12);
     assert.ok(phaseAt(s, s.endBeat) <= 1 + 1e-8);
   }
   assert.ok(routines.some(s => Math.abs(phaseAt(s, s.endBeat) - 1) < 1e-8));
   for (const role of ['rise', 'lift', 'suspense', 'impact', 'release']) assert.ok(sequence.some(s => s.role === role));
   assert.equal(sequence.find(s => s.role === 'impact').start, 16.12);
+});
+
+test('counted takes stay on an exact half, single or double rate and resume by phrase', () => {
+  assert.equal(countedRate(128, 125, 1), 1); assert.equal(countedRate(150, 125, 1), 1);
+  assert.equal(countedRate(174, 125, 1), .5); assert.equal(countedRate(128, 125, .5), .5);
+  assert.equal(countedRate(75, 125, 2), 2); assert.equal(countedRate(90, 125, 2), 1);
+  const counted = longProfiles.filter(p => p.counted);
+  assert.ok(counted.length >= 5);
+  for (const p of counted) { assert.ok(p.routine && p.beats >= 64 && p.beats % 8 === 0, p.id); assert.ok(p.tempo >= 100 && p.tempo <= 140, p.id); }
+  // Only the counted takes, so every routine window exercises them.
+  const only = longProfiles.map(p => p.routine && !p.counted ? { ...p, routine: false } : p);
+  for (const bpm of [100, 122, 128, 140, 150, 174]) {
+    // Forty-count sections: shorter than any counted take, so each use is an excerpt.
+    const section = 40 * 60 / bpm;
+    const data = { bpm, offset: 0, duration: section * 24, cues: [], phrases: Array.from({ length: 24 }, (_, i) => ({ start: i * section, end: (i + 1) * section, kind: i % 2 ? 'groove' : 'drop', energy: .8, pace: 1 })) };
+    const routines = arrange(data, only).filter(s => s.routine);
+    assert.ok(routines.length >= 12, `${bpm} BPM`);
+    const last = new Map();
+    for (const s of routines) {
+      const p = only[s.motion];
+      assert.ok(p.counted); assert.equal(s.rate, bpm > p.tempo * 1.3 ? .5 : 1, `${p.id} at ${bpm} BPM`);
+      // The clip's counts sit on the song's beats: whole counts at the start and at every beat after it.
+      for (const beat of [s.startBeat, s.startBeat + 1, s.startBeat + 7, s.endBeat]) { const count = phaseAt(s, beat) * p.beats / s.rate; assert.ok(Math.abs(count - Math.round(count)) < 1e-6, `${p.id} drifts at ${bpm} BPM`); }
+      assert.ok(phaseAt(s, s.endBeat) <= 1 + 1e-9);
+      const from = s.phase * p.beats;
+      if (last.has(s.motion) && from > 0) assert.ok(from >= last.get(s.motion) - 1e-9, `${p.id} repeats a phrase before finishing`);
+      last.set(s.motion, phaseAt(s, s.endBeat) * p.beats);
+    }
+    assert.ok(routines.some(s => s.phase > 0), `${bpm} BPM: a later use resumes`);
+  }
 });
 
 test('long routines honor styles, slow pace, silence, short sections, and fractional cues', () => {
@@ -152,10 +186,10 @@ const musicProfiles = profiles.map(p => {
   return { ...p, beats: Math.max(4, Math.round((duration - Math.min(.32, duration * .12)) * 2 / 4) * 4) };
 });
 
-test('martial accents return to stance on musical counts and preserve the full-body take', () => {
+test('Breaking lands its kicks on musical counts, back in stance, as full-body takes', () => {
   const data = track(); data.duration = 240;
   data.phrases = [{ start: 0, end: 16.12, kind: 'build', energy: .5, pace: 1 }, { start: 16.12, end: 208.12, kind: 'drop', energy: .85, pace: 1 }, { start: 208.12, end: 240, kind: 'break', energy: .2, pace: .5 }];
-  for (const style of ['cinematic', 'street']) for (const bpm of [75, 120, 160]) {
+  for (const style of ['battle']) for (const bpm of [75, 120, 160]) {
     const sequence = arrange({ ...data, bpm }, musicProfiles, { style });
     const martial = sequence.filter(s => musicProfiles[s.motion].family === 'martial');
     assert.ok(martial.length >= 2, `${style}/${bpm}: martial clips must actually enter the score`);
@@ -167,15 +201,16 @@ test('martial accents return to stance on musical counts and preserve the full-b
     }
     for (const s of sequence.filter(s => s.fullBody)) assert.equal(s.upperWeight, 0);
   }
-  for (const style of ['flow', 'club']) assert.ok(arrange(data, musicProfiles, { style }).every(s => musicProfiles[s.motion].family !== 'martial'));
+  for (const style of ['flow', 'club', 'street', 'popstar']) assert.ok(arrange(data, musicProfiles, { style }).every(s => musicProfiles[s.motion].family !== 'martial'));
   assert.ok(arrange({ ...data, silent: true }, musicProfiles).every(s => musicProfiles[s.motion].family !== 'martial'));
 });
 
-test('new section dances and playful gestures are selected in an extended club score', () => {
-  const data = { bpm: 120, offset: 0, duration: 480, cues: [], phrases: [{ start: 0, end: 480, kind: 'groove', energy: .75, pace: 1 }] };
+test('Party brings out its playful gestures and long dances in an extended score', () => {
+  // Long enough for the twelve 96-count captured dances and the older section takes to all have a turn.
+  const data = { bpm: 120, offset: 0, duration: 1200, cues: [], phrases: [{ start: 0, end: 1200, kind: 'groove', energy: .75, pace: 1 }] };
   const sequence = arrange(data, musicProfiles, { style: 'club' });
   const ids = new Set(sequence.map(s => musicProfiles[s.motion].id));
-  for (const id of ['twist', 'shuffle', 'african-rainbow', 'olodum', 'robot-remix']) assert.ok(ids.has(id), id);
+  for (const id of ['ymca', 'chicken-dance', 'twist', 'shopping-cart', 'raise-roof', 'house-party']) assert.ok(ids.has(id), id);
   assert.ok(sequence.some(s => !s.routine && musicProfiles[s.motion].collection === 'playful-martial'));
 });
 

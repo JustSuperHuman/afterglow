@@ -1,0 +1,5 @@
+[
+  {"name":"front","az":8,"target":[0,0,1.0],"dist":4.3,"lens":70,"res":[1024,1280],"props":{"hl_all":0}},
+  {"name":"back","az":180,"target":[0,0,1.0],"dist":4.3,"lens":70,"res":[1024,1280],"props":{"hl_all":0}},
+  {"name":"face","az":12,"target":[0,0,1.68],"dist":1.0,"lens":85,"res":[1024,1280],"props":{"hl_all":0}}
+]
