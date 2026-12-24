@@ -1,0 +1,21 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import ts from '../node_modules/typescript/lib/typescript.js';
+const root = path.resolve(import.meta.dirname, '..');
+const text = await fs.readFile(path.join(root, 'src/characters.ts'), 'utf8');
+const code = ts.transpileModule(text.replace("import installedAssets from 'virtual:installed-assets';", 'const installedAssets = { models: [], images: [] };'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const characters = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+// Preserve the original human-readable titles even when audio uses video IDs.
+const demoSource = await fs.readFile(path.join(root, 'src/demos.ts'), 'utf8');
+const demoCode = ts.transpileModule(demoSource.replace("import installedAssets from 'virtual:installed-assets';", 'const installedAssets = { audio: { includes: () => true } };'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const { demoTracks } = await import('data:text/javascript;base64,' + Buffer.from(demoCode).toString('base64'));
+const { motionCatalog } = await import('../src/motions.mjs');
+const { palettes } = await import('../src/colors.mjs');
+const { debutAct, actNames } = await import('../src/choreography.mjs');
+const { combinationNames } = await import('../src/motions.mjs');
+const choreographySource=await fs.readFile(path.join(root,'src/choreography.mjs'),'utf8');
+const syntax=ts.createSourceFile('choreography.mjs',choreographySource,ts.ScriptTarget.ESNext,true);
+const constants={};
+for(const statement of syntax.statements)if(ts.isVariableStatement(statement))for(const variable of statement.declarationList.declarations)if(['pools','motifs'].includes(variable.name.getText(syntax)))constants[variable.name.getText(syntax)]=Function('return ('+variable.initializer.getText(syntax)+')')();
+await fs.mkdir(path.join(import.meta.dirname, 'Afterglow.Core/Data'), { recursive: true });
+await fs.writeFile(path.join(import.meta.dirname, 'Afterglow.Core/Data/catalog.json'), JSON.stringify({ characters: characters.characterCatalog, demoTracks, discoveries: characters.franchiseSources, requested: characters.requestedCharacters, motions: motionCatalog, palettes, debutAct, actNames, combinationNames, ...constants }, null, 2));

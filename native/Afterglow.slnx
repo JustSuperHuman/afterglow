@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Afterglow.App/Afterglow.App.csproj" />
+  <Project Path="Afterglow.Checks/Afterglow.Checks.csproj" />
+  <Project Path="Afterglow.Core/Afterglow.Core.csproj" />
+  <Project Path="Afterglow.Rendering/Afterglow.Rendering.csproj" />
+</Solution>

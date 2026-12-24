@@ -1,0 +1,1305 @@
+{
+  "characters": [
+    {
+      "id": "claudia",
+      "name": "Claudia",
+      "franchise": "Claudia.gallery · anabology",
+      "style": "Orange ringer shirt · rebuilt anatomical hands",
+      "file": "claudia.glb",
+      "thumbnail": "claudia.png",
+      "source": "User video and claudia.gallery canon · Tripo H3.1 · authored hand reconstruction · fitted Rigify controls",
+      "url": "https://claudia.gallery/",
+      "rights": "Open character by anabology. Local hand derivative uses the user-supplied Grace asset; its original terms apply. Reference provenance is in assets/characters/claudia/README.md."
+    },
+    {
+      "id": "claudia-vote-for-bro",
+      "name": "Claudia · Vote for Bro",
+      "franchise": "Claudia.gallery · reference rebuild",
+      "style": "Navy ringer crop tee · ivory lace skirt · frilled socks",
+      "file": "claudia-vote-for-bro.glb",
+      "thumbnail": "claudia-vote-for-bro.png",
+      "source": "User-supplied face/outfit and turnaround references · Tripo H3.1 multiview · authored hand reconstruction · Rigify",
+      "url": "https://claudia.gallery/",
+      "rights": "Generated local derivative from the supplied references. Claudia is an open character by anabology. Hand donor comes from the user-supplied Grace model; original asset terms apply. See assets/characters/claudia-vote-for-bro/README.md."
+    },
+    {
+      "id": "mr-color",
+      "name": "Mr. Color",
+      "franchise": "JustGains · Color duo",
+      "style": "Athletic anatomy · tattoos · gold necklace",
+      "file": "mr-color.glb",
+      "thumbnail": "mr-color.png",
+      "source": "Dressed v2 sculpt · shoulders rebuilt for dance from the CC4 reference body",
+      "rights": "Original supplied character and CC4 asset terms apply."
+    },
+    {
+      "id": "ms-color",
+      "name": "Ms. Color",
+      "franchise": "JustGains · Color duo",
+      "style": "Athletic anatomy · JustGains outfit",
+      "file": "ms-color.glb",
+      "thumbnail": "ms-color.png",
+      "source": "User-supplied Color model · shoulders rebuilt for dance from the CC4 reference body",
+      "rights": "Original supplied character and CC4 asset terms apply."
+    },
+    {
+      "id": "vixen",
+      "name": "Vixen",
+      "franchise": "Club Vixen · reference reconstruction",
+      "style": "Mint hood · purple bob · cel shaded",
+      "file": "vixen.glb",
+      "thumbnail": "vixen.png",
+      "source": "Authored in Blender from the supplied Club Vixen turntable video.",
+      "rights": "Reference character design belongs to its original creator. Reconstruction supplied for this local project."
+    },
+    {
+      "id": "hugh-g-mass",
+      "name": "Hugh G. Mass",
+      "franchise": "JustGains · hero",
+      "style": "Yellow knit · spider-kettlebell · gold chain",
+      "file": "hugh-g-mass.glb",
+      "source": "JustGains hero · AmazingAds/hugh-g-mass",
+      "rights": "Built on a purchased superhero model and a Spider-Man parody. Treat as internal until those rights are cleared."
+    },
+    {
+      "id": "marshmallow-mal",
+      "name": "Mal",
+      "franchise": "JustGains · marshmallow crew",
+      "style": "Yellow headband and wristbands · black sneakers",
+      "source": "JustGains marshmallow · rebuilt with a dance skeleton"
+    },
+    {
+      "id": "marshmallow-pinky",
+      "name": "Pinky",
+      "franchise": "JustGains · marshmallow crew",
+      "style": "Pink · navy shorts · white headband",
+      "source": "JustGains marshmallow · rebuilt with a dance skeleton"
+    },
+    {
+      "id": "marshmallow-toast",
+      "name": "Toast",
+      "franchise": "JustGains · marshmallow crew",
+      "style": "Toasted · red headband and sneakers",
+      "source": "JustGains marshmallow · rebuilt with a dance skeleton"
+    },
+    {
+      "id": "marshmallow-minty",
+      "name": "Minty",
+      "franchise": "JustGains · marshmallow crew",
+      "style": "Mint · black headband and sneakers",
+      "source": "JustGains marshmallow · rebuilt with a dance skeleton"
+    },
+    {
+      "id": "marshmallow-lilac",
+      "name": "Lilac",
+      "franchise": "JustGains · marshmallow crew",
+      "style": "Lilac · black shorts · white sneakers",
+      "source": "JustGains marshmallow · rebuilt with a dance skeleton"
+    },
+    {
+      "id": "marshmallow-sky",
+      "name": "Sky",
+      "franchise": "JustGains · marshmallow crew",
+      "style": "Sky blue · orange sneakers",
+      "source": "JustGains marshmallow · rebuilt with a dance skeleton"
+    },
+    {
+      "id": "marshmallow-bitty",
+      "name": "Bitty",
+      "franchise": "JustGains · marshmallow crew",
+      "style": "Tiny but mighty · red headband and wristbands",
+      "source": "JustGains marshmallow · rebuilt with a dance skeleton"
+    },
+    {
+      "id": "debbie",
+      "name": "Debbie",
+      "style": "Articulated hands · flowing hair",
+      "file": "debbie.glb",
+      "thumbnail": "debbie.png",
+      "source": "User-supplied Blender character · original rig"
+    },
+    {
+      "id": "spider-man-bnd",
+      "name": "Spider-Man",
+      "franchise": "Marvel · Brand New Day",
+      "style": "Textured suit · raised webbing · articulated hands",
+      "file": "spider-man-bnd.glb",
+      "source": "User-supplied Spider-Man Brand New Day Blender rig and textures",
+      "rights": "Original asset terms apply. Character rights remain with their owners. The supplied source rig is preserved with its Blender controls."
+    },
+    {
+      "id": "robin-teen-titans",
+      "name": "Robin",
+      "franchise": "Teen Titans",
+      "style": "Red suit and green gloves · yellow cape and staff",
+      "file": "robin-teen-titans.glb",
+      "thumbnail": "robin-teen-titans.png",
+      "source": "User-supplied Robin OBJ, rigged for Afterglow",
+      "rights": "The supplied archive has no usage terms. Model and character rights have not been verified for redistribution."
+    },
+    {
+      "id": "samus",
+      "name": "Samus Aran",
+      "franchise": "Metroid Dread",
+      "style": "4K armor · articulated arm cannon",
+      "file": "samus.glb",
+      "source": "Curiomatic · free fan rig",
+      "url": "https://curiomatic.gumroad.com/l/DreadSamus",
+      "rights": "Fan recreation. Nintendo owns the character; creator terms apply. Commercial and redistribution rights have not been verified."
+    },
+    {
+      "id": "mario",
+      "name": "Mario",
+      "franchise": "Super Mario",
+      "style": "Classic outfit · expressive body rig",
+      "file": "mario.glb",
+      "source": "Arthur Shapiro · model by Chris Nix",
+      "url": "https://ashapiro.gumroad.com/l/fNOyt",
+      "rights": "Creator readme: personal work only, not commercial. Nintendo owns the character. The original Blender file retains the full facial controls."
+    },
+    {
+      "id": "hornet",
+      "name": "Hornet",
+      "franchise": "Hollow Knight: Silksong",
+      "style": "Sculpted mask · flowing cloak silhouette",
+      "file": "hornet.glb",
+      "source": "Krysidian · free fan rig",
+      "url": "https://krysidian.gumroad.com/l/hornet",
+      "rights": "Credit Krysidian. Underlying character rights remain with their owners; commercial and redistribution rights have not been verified. Procedural cloak controls remain in the original Blender file."
+    },
+    {
+      "id": "grace",
+      "name": "Grace",
+      "style": "Ashcroft · jacket and boots",
+      "file": "grace.glb",
+      "thumbnail": "grace.png",
+      "source": "User-supplied Grace Ashcroft Blender scene and textures"
+    },
+    {
+      "id": "leon",
+      "name": "Leon",
+      "style": "Suit · shared dance library",
+      "file": "leon.glb",
+      "thumbnail": "leon.png",
+      "source": "User-supplied Leon Suit GLB archive"
+    },
+    {
+      "id": "chibi-idle",
+      "name": "Chibi idle",
+      "style": "Anime · original sailor outfit",
+      "file": "chibi-dance.glb",
+      "thumbnail": "chibi-idle.jpg",
+      "source": "Erina eka syaharani · CC BY 4.0"
+    },
+    {
+      "id": "arissa",
+      "name": "Arissa",
+      "style": "Nocturne · hooded goth"
+    },
+    {
+      "id": "eve-by-j-gonzales",
+      "name": "Eve",
+      "style": "Dark leather · cyberpunk"
+    },
+    {
+      "id": "medea-by-m-arrebola",
+      "name": "Medea",
+      "style": "Corset · mechanical"
+    },
+    {
+      "id": "claire",
+      "name": "Claire",
+      "style": "Stylized · rockabilly"
+    },
+    {
+      "id": "lola-b-styperek",
+      "name": "Lola",
+      "style": "Stylized · streetwear"
+    },
+    {
+      "id": "erika-archer",
+      "name": "Erika",
+      "style": "Fantasy · archer"
+    },
+    {
+      "id": "aj",
+      "name": "AJ",
+      "style": "Sport · street dance"
+    },
+    {
+      "id": "amy",
+      "name": "Amy",
+      "style": "Casual · urban"
+    },
+    {
+      "id": "megan",
+      "name": "Megan",
+      "style": "Casual · denim"
+    },
+    {
+      "id": "remy",
+      "name": "Remy",
+      "style": "Streetwear · performer"
+    },
+    {
+      "id": "x-bot",
+      "name": "X Bot",
+      "style": "Chrome · android"
+    },
+    {
+      "id": "y-bot",
+      "name": "Y Bot",
+      "style": "Minimal · android"
+    }
+  ],
+  "demoTracks": [
+    {
+      "id": "0ociyIXY5cA",
+      "name": "TVBOO — Something 4 Ur Mind",
+      "label": "Something 4 Ur Mind · TVBOO"
+    },
+    {
+      "id": "FNbh2mRdyUs",
+      "name": "Daddy Yankee — Gasolina (DJ XAN Remix)",
+      "label": "Gasolina · DJ XAN Remix"
+    },
+    {
+      "id": "tNHXDNaNqsU",
+      "name": "Ian Asher — Take Me (To The Moon)",
+      "label": "Take Me (To The Moon) · Ian Asher"
+    }
+  ],
+  "discoveries": [
+    {
+      "id": "discover-samus",
+      "name": "Samus Aran",
+      "franchise": "Metroid Dread",
+      "author": "Curiomatic",
+      "thumbnail": "samus.png",
+      "url": "https://curiomatic.gumroad.com/l/DreadSamus",
+      "format": "Blender",
+      "rig": "Textured animation rig",
+      "detail": "A detailed fan recreation with 49,651 triangles and 4K textures. A strong candidate for the cinematic stage.",
+      "preparation": "Export a skinned GLB, map the body joints, and check armor deformation with the shared dances.",
+      "features": [
+        "4K textures",
+        "49.7k triangles",
+        "Body rig"
+      ],
+      "rights": "Unofficial fan recreation. Nintendo owns the character; creator terms apply. No commercial or redistribution rights verified.",
+      "checked": "2026-09-22"
+    },
+    {
+      "id": "discover-spider-man",
+      "name": "Spider-Man",
+      "franchise": "Marvel · Spider-Man (2004)",
+      "author": "low_res_jpg",
+      "thumbnail": "spider-man.png",
+      "url": "https://lowresjpg.gumroad.com/l/sm2004",
+      "format": "Blender 3.0+ · $75",
+      "rig": "IK / FK with corrective bones",
+      "detail": "Paid rig — skipped because this library uses free downloads only. A recreation of the Raimi suit with a symbiote variant, customizable materials, and corrective bones for flexible poses.",
+      "preparation": "Bake procedural suit materials, export deformation bones, and retarget the humanoid skeleton.",
+      "features": [
+        "IK / FK limbs",
+        "Corrective bones",
+        "Two suit variants"
+      ],
+      "rights": "Creator-published fan recreation. Marvel character rights remain with their owners; check the download terms before sharing or commercial use.",
+      "checked": "2026-09-22"
+    },
+    {
+      "id": "discover-mario",
+      "name": "Mario",
+      "franchise": "Super Mario",
+      "author": "ashapiro",
+      "thumbnail": "mario.jpg",
+      "url": "https://ashapiro.gumroad.com/l/fNOyt",
+      "format": "Blender",
+      "rig": "Full body and facial controls",
+      "detail": "An expressive animation rig with adjustable limb bends, a full facial rig, two skins, and lattice controls.",
+      "preparation": "Bake lattice deformation and export a neutral skinned GLB. Short limbs need a dedicated retargeting and foot-contact check.",
+      "features": [
+        "Facial rig",
+        "Body mechanics",
+        "Two skins"
+      ],
+      "rights": "Listed as a free creator rig. Nintendo owns the character; free access does not grant franchise or redistribution rights.",
+      "checked": "2026-09-22"
+    },
+    {
+      "id": "discover-hornet",
+      "name": "Hornet",
+      "franchise": "Hollow Knight: Silksong",
+      "author": "Krysidian",
+      "thumbnail": "hornet.png",
+      "url": "https://krysidian.gumroad.com/l/hornet",
+      "format": "Blender",
+      "rig": "Body, hands and procedural cloak",
+      "detail": "An expressive stylized recreation with cloak controls, optional fingered hands, pose libraries, and multiple shading styles.",
+      "preparation": "Bake the procedural cloak and stylized materials. The unusual proportions need custom retargeting before dance playback.",
+      "features": [
+        "Cloak controls",
+        "Hand poses",
+        "Shading styles"
+      ],
+      "rights": "Creator-published fan rig, listed at $0+. Credit Krysidian; check the included terms and underlying character rights.",
+      "checked": "2026-09-22"
+    }
+  ],
+  "requested": [
+    {
+      "id": "white-swimwear",
+      "name": "Barefoot in white swimwear",
+      "author": "restore50",
+      "uid": "d79164660ad94396ba838147fd8328d9",
+      "slug": "barefoot-in-white-swimwear",
+      "status": "Static scan · mesh repair unfinished"
+    },
+    {
+      "id": "helena",
+      "name": "Helena · spa day",
+      "author": "XRProfXR",
+      "uid": "1ca0dc2c6273482980f2d5f1b8c5d356",
+      "slug": "helena-afterglow-relaxed-spa-day-character",
+      "status": "Rig not yet verified"
+    },
+    {
+      "id": "contortionist",
+      "name": "A contortionist dancer",
+      "author": "YØD",
+      "uid": "93aa0a1a22d446f0ab1488bdaa63324a",
+      "slug": "a-contortionist-dancer",
+      "status": "Rig not yet verified"
+    }
+  ],
+  "motions": [
+    {
+      "id": "samba-flow",
+      "label": "Samba flow",
+      "energy": 0.45,
+      "family": "latin"
+    },
+    {
+      "id": "samba-accents",
+      "label": "Samba accents",
+      "energy": 0.65,
+      "family": "latin"
+    },
+    {
+      "id": "hiphop",
+      "label": "Hip-hop groove",
+      "energy": 0.75,
+      "family": "footwork"
+    },
+    {
+      "id": "freestyle",
+      "label": "Freestyle",
+      "energy": 0.8,
+      "family": "hits"
+    },
+    {
+      "id": "arm-wave",
+      "label": "Arm wave",
+      "energy": 0.35,
+      "family": "flow",
+      "upper": true
+    },
+    {
+      "id": "rib-pops",
+      "label": "Rib pops",
+      "energy": 0.65,
+      "family": "hits",
+      "upper": true
+    },
+    {
+      "id": "raise-roof",
+      "label": "Raise the roof",
+      "energy": 0.8,
+      "family": "reach",
+      "upper": true
+    },
+    {
+      "id": "running-man",
+      "label": "Running man",
+      "energy": 0.95,
+      "family": "footwork"
+    },
+    {
+      "id": "kick-step",
+      "label": "Kick step",
+      "energy": 0.85,
+      "family": "footwork"
+    },
+    {
+      "id": "slide-step",
+      "label": "Slide step",
+      "energy": 0.55,
+      "family": "footwork"
+    },
+    {
+      "id": "locking",
+      "label": "Locking combination",
+      "energy": 0.85,
+      "family": "hits",
+      "upper": true
+    },
+    {
+      "id": "tutting",
+      "label": "Tutting sequence",
+      "energy": 0.5,
+      "family": "arms",
+      "upper": true
+    },
+    {
+      "id": "body-wave",
+      "label": "Body wave",
+      "energy": 0.35,
+      "family": "flow",
+      "upper": true
+    },
+    {
+      "id": "snake",
+      "label": "Snake groove",
+      "energy": 0.45,
+      "family": "flow",
+      "upper": true
+    },
+    {
+      "id": "robot",
+      "label": "Robot isolations",
+      "energy": 0.65,
+      "family": "hits",
+      "upper": true
+    },
+    {
+      "id": "uprock",
+      "label": "Uprock footwork",
+      "energy": 1,
+      "family": "footwork"
+    },
+    {
+      "id": "soul-spin",
+      "label": "Soul turn",
+      "energy": 0.85,
+      "family": "turn"
+    },
+    {
+      "id": "salsa",
+      "label": "Salsa steps",
+      "energy": 0.6,
+      "family": "latin"
+    },
+    {
+      "id": "rumba",
+      "label": "Rumba sway",
+      "energy": 0.25,
+      "family": "latin"
+    },
+    {
+      "id": "listening",
+      "label": "Listening groove",
+      "energy": 0.18,
+      "family": "flow"
+    },
+    {
+      "id": "house-party",
+      "label": "House party",
+      "energy": 0.85,
+      "family": "footwork",
+      "routine": true
+    },
+    {
+      "id": "house-shuffle",
+      "label": "House shuffle",
+      "energy": 0.8,
+      "family": "footwork",
+      "routine": true
+    },
+    {
+      "id": "charleston",
+      "label": "Charleston kicks",
+      "energy": 0.8,
+      "family": "footwork",
+      "routine": true,
+      "styles": [
+        "cinematic",
+        "club"
+      ]
+    },
+    {
+      "id": "shim-sham",
+      "label": "Shim Sham swing",
+      "energy": 0.7,
+      "family": "footwork",
+      "routine": true,
+      "styles": [
+        "cinematic",
+        "club"
+      ]
+    },
+    {
+      "id": "thriller-groove",
+      "label": "Thriller groove",
+      "energy": 0.7,
+      "family": "hits",
+      "routine": true,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ]
+    },
+    {
+      "id": "thriller-strut",
+      "label": "Thriller strut",
+      "energy": 0.8,
+      "family": "hits",
+      "routine": true,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ]
+    },
+    {
+      "id": "thriller-finale",
+      "label": "Thriller finale",
+      "energy": 0.9,
+      "family": "hits",
+      "routine": true,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ]
+    },
+    {
+      "id": "k-pop",
+      "label": "K-pop party",
+      "energy": 0.85,
+      "family": "footwork",
+      "routine": true,
+      "styles": [
+        "cinematic",
+        "club"
+      ]
+    },
+    {
+      "id": "shopping-cart",
+      "label": "Shopping cart",
+      "energy": 0.65,
+      "family": "hits",
+      "routine": true,
+      "styles": [
+        "cinematic",
+        "club"
+      ]
+    },
+    {
+      "id": "hiphop-arms",
+      "label": "Hip-hop arm combo",
+      "energy": 0.7,
+      "family": "flow",
+      "routine": true
+    },
+    {
+      "id": "afoxe",
+      "label": "Afoxe samba-reggae",
+      "energy": 0.65,
+      "family": "latin",
+      "routine": true,
+      "styles": [
+        "cinematic",
+        "flow",
+        "club"
+      ]
+    },
+    {
+      "id": "slide-combo",
+      "label": "Slide & glide combo",
+      "energy": 0.55,
+      "family": "flow",
+      "routine": true
+    },
+    {
+      "id": "capoeira-kicks",
+      "label": "Capoeira kick flow",
+      "energy": 0.9,
+      "family": "martial",
+      "routine": true,
+      "fullBody": true,
+      "styles": [
+        "cinematic",
+        "street"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "capoeira-ginga",
+      "label": "Capoeira ginga",
+      "energy": 0.65,
+      "family": "martial",
+      "fullBody": true,
+      "styles": [
+        "cinematic",
+        "street"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "side-kick",
+      "label": "Side kick",
+      "energy": 0.9,
+      "family": "martial",
+      "fullBody": true,
+      "styles": [
+        "cinematic",
+        "street"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "roundhouse",
+      "label": "Roundhouse kick",
+      "energy": 0.95,
+      "family": "martial",
+      "fullBody": true,
+      "styles": [
+        "cinematic",
+        "street"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "spinning-back-kick",
+      "label": "Spinning back kick",
+      "energy": 1,
+      "family": "martial",
+      "fullBody": true,
+      "styles": [
+        "cinematic",
+        "street"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "jab-cross",
+      "label": "Jab / cross",
+      "energy": 0.85,
+      "family": "martial",
+      "fullBody": true,
+      "styles": [
+        "cinematic",
+        "street"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "eight-punch",
+      "label": "Eight-punch combo",
+      "energy": 1,
+      "family": "martial",
+      "fullBody": true,
+      "styles": [
+        "cinematic",
+        "street"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "boxing-bounce",
+      "label": "Boxer bounce",
+      "energy": 0.6,
+      "family": "martial",
+      "fullBody": true,
+      "styles": [
+        "cinematic",
+        "street"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "ymca",
+      "label": "YMCA",
+      "energy": 0.7,
+      "family": "reach",
+      "fullBody": true,
+      "styles": [
+        "cinematic",
+        "club"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "chicken-dance",
+      "label": "Chicken dance",
+      "energy": 0.65,
+      "family": "hits",
+      "fullBody": true,
+      "styles": [
+        "cinematic",
+        "club"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "twist",
+      "label": "Twist party",
+      "energy": 0.65,
+      "family": "footwork",
+      "routine": true,
+      "fullBody": true,
+      "styles": [
+        "cinematic",
+        "club"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "shuffle",
+      "label": "Shuffle groove",
+      "energy": 0.8,
+      "family": "footwork",
+      "routine": true,
+      "fullBody": true,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "crazy-legs",
+      "label": "Crazy Legs",
+      "energy": 0.9,
+      "family": "footwork",
+      "fullBody": true,
+      "styles": [
+        "cinematic",
+        "club"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "african-rainbow",
+      "label": "African Rainbow",
+      "energy": 0.75,
+      "family": "flow",
+      "routine": true,
+      "fullBody": true,
+      "collection": "playful-martial"
+    },
+    {
+      "id": "brooklyn-uprock",
+      "label": "Brooklyn uprock",
+      "energy": 0.9,
+      "family": "footwork",
+      "fullBody": true,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "ballet-flow",
+      "label": "Ballet flow",
+      "energy": 0.4,
+      "family": "flow",
+      "routine": true,
+      "styles": [
+        "cinematic",
+        "flow"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "olodum",
+      "label": "Olodum samba",
+      "energy": 0.8,
+      "family": "latin",
+      "routine": true,
+      "styles": [
+        "cinematic",
+        "flow",
+        "club"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "robot-remix",
+      "label": "Robot remix",
+      "energy": 0.75,
+      "family": "hits",
+      "routine": true,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ],
+      "collection": "playful-martial"
+    },
+    {
+      "id": "cutting-shapes",
+      "label": "Cutting shapes",
+      "energy": 0.85,
+      "family": "footwork",
+      "routine": true,
+      "counted": true,
+      "tempo": 130,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ],
+      "collection": "captured"
+    },
+    {
+      "id": "weekend-shuffle",
+      "label": "Weekend shuffle",
+      "energy": 0.8,
+      "family": "footwork",
+      "routine": true,
+      "counted": true,
+      "tempo": 122,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ],
+      "collection": "captured"
+    },
+    {
+      "id": "sunset-shuffle",
+      "label": "Sunset shuffle",
+      "energy": 0.9,
+      "family": "footwork",
+      "routine": true,
+      "counted": true,
+      "tempo": 128,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ],
+      "collection": "captured"
+    },
+    {
+      "id": "house-footwork",
+      "label": "House footwork",
+      "energy": 0.75,
+      "family": "footwork",
+      "routine": true,
+      "counted": true,
+      "tempo": 121,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ],
+      "collection": "captured"
+    },
+    {
+      "id": "loft-house",
+      "label": "Loft house",
+      "energy": 0.7,
+      "family": "footwork",
+      "routine": true,
+      "counted": true,
+      "tempo": 125,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ],
+      "collection": "captured"
+    },
+    {
+      "id": "block-party",
+      "label": "Block party",
+      "energy": 0.85,
+      "family": "footwork",
+      "routine": true,
+      "counted": true,
+      "tempo": 116,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ],
+      "collection": "captured"
+    },
+    {
+      "id": "shuffle-classics",
+      "label": "Shuffle classics",
+      "energy": 0.8,
+      "family": "footwork",
+      "routine": true,
+      "counted": true,
+      "tempo": 120,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ],
+      "collection": "captured"
+    },
+    {
+      "id": "solo-charleston",
+      "label": "Solo Charleston",
+      "energy": 0.85,
+      "family": "footwork",
+      "routine": true,
+      "counted": true,
+      "tempo": 114,
+      "styles": [
+        "cinematic",
+        "club"
+      ],
+      "collection": "captured"
+    },
+    {
+      "id": "afro-steps",
+      "label": "Afro steps",
+      "energy": 0.8,
+      "family": "footwork",
+      "routine": true,
+      "counted": true,
+      "tempo": 114,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ],
+      "collection": "captured"
+    },
+    {
+      "id": "disco-floor",
+      "label": "Disco floor",
+      "energy": 0.75,
+      "family": "footwork",
+      "routine": true,
+      "counted": true,
+      "tempo": 130,
+      "styles": [
+        "cinematic",
+        "club"
+      ],
+      "collection": "captured"
+    },
+    {
+      "id": "funk-locking",
+      "label": "Funk locking",
+      "energy": 0.8,
+      "family": "hits",
+      "routine": true,
+      "counted": true,
+      "tempo": 115,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ],
+      "collection": "captured"
+    },
+    {
+      "id": "toprock",
+      "label": "Toprock",
+      "energy": 0.85,
+      "family": "footwork",
+      "routine": true,
+      "counted": true,
+      "tempo": 120,
+      "styles": [
+        "cinematic",
+        "street",
+        "club"
+      ],
+      "collection": "captured"
+    }
+  ],
+  "palettes": {
+    "ultraviolet": [
+      "#a079ff",
+      "#ff4db8",
+      "#61ebff"
+    ],
+    "aurora": [
+      "#72f5d2",
+      "#6e89ff",
+      "#d1fff4"
+    ],
+    "inferno": [
+      "#ffbc69",
+      "#fa457d",
+      "#fcdfac"
+    ],
+    "lagoon": [
+      "#38c9ff",
+      "#30e6b0",
+      "#b7eaff"
+    ],
+    "sunset": [
+      "#ff7193",
+      "#ffc061",
+      "#a18bff"
+    ],
+    "candy": [
+      "#ff7ad2",
+      "#8bbcff",
+      "#ffe5a8"
+    ],
+    "citrus": [
+      "#d6f65e",
+      "#42dfc2",
+      "#ff9bd8"
+    ],
+    "ember": [
+      "#ff8252",
+      "#ed568e",
+      "#ffdc94"
+    ],
+    "moonstone": [
+      "#83a7ff",
+      "#c3afff",
+      "#8beadd"
+    ]
+  },
+  "debutAct": {
+    "uprock": 2,
+    "raise-roof": 2,
+    "soul-spin": 2,
+    "side-kick": 2,
+    "roundhouse": 2,
+    "brooklyn-uprock": 2,
+    "thriller-strut": 2,
+    "k-pop": 2,
+    "charleston": 2,
+    "house-shuffle": 2,
+    "olodum": 2,
+    "african-rainbow": 2,
+    "spinning-back-kick": 3,
+    "eight-punch": 3,
+    "crazy-legs": 3,
+    "capoeira-kicks": 3,
+    "thriller-finale": 3,
+    "robot-remix": 3,
+    "sunset-shuffle": 2,
+    "loft-house": 2,
+    "weekend-shuffle": 3,
+    "disco-floor": 2,
+    "funk-locking": 2,
+    "solo-charleston": 3
+  },
+  "actNames": [
+    "Opening",
+    "First drop",
+    "Second drop",
+    "Finale"
+  ],
+  "combinationNames": {
+    "calm": "Breathe & flow",
+    "groove": "Step / answer",
+    "rise": "Gather momentum",
+    "lift": "Reach & rise",
+    "surge": "Double-time surge",
+    "suspense": "Suspension",
+    "impact": "Release",
+    "drive": "Power combination",
+    "answer": "Call & response",
+    "release": "Float & recover"
+  },
+  "pools": {
+    "calm": [
+      "listening",
+      "rumba",
+      "body-wave",
+      "arm-wave"
+    ],
+    "groove": [
+      "slide-step",
+      "salsa",
+      "snake",
+      "hiphop",
+      "rib-pops",
+      "samba-flow",
+      "samba-accents",
+      "robot",
+      "tutting",
+      "ymca",
+      "chicken-dance",
+      "twist",
+      "shuffle",
+      "african-rainbow"
+    ],
+    "rise": [
+      "arm-wave",
+      "body-wave",
+      "slide-step",
+      "samba-flow"
+    ],
+    "lift": [
+      "raise-roof",
+      "kick-step",
+      "arm-wave",
+      "locking",
+      "ymca",
+      "boxing-bounce",
+      "capoeira-ginga"
+    ],
+    "suspense": [
+      "tutting",
+      "arm-wave",
+      "locking"
+    ],
+    "surge": [
+      "running-man",
+      "kick-step",
+      "locking",
+      "rib-pops",
+      "freestyle",
+      "raise-roof",
+      "robot"
+    ],
+    "impact": [
+      "uprock",
+      "kick-step",
+      "locking",
+      "running-man",
+      "raise-roof",
+      "side-kick",
+      "roundhouse",
+      "spinning-back-kick",
+      "eight-punch",
+      "crazy-legs",
+      "brooklyn-uprock"
+    ],
+    "drive": [
+      "running-man",
+      "kick-step",
+      "uprock",
+      "hiphop",
+      "soul-spin",
+      "freestyle",
+      "samba-accents",
+      "locking",
+      "jab-cross",
+      "eight-punch",
+      "roundhouse",
+      "shuffle",
+      "crazy-legs",
+      "brooklyn-uprock"
+    ],
+    "answer": [
+      "tutting",
+      "body-wave",
+      "robot",
+      "rib-pops",
+      "salsa",
+      "locking",
+      "boxing-bounce",
+      "capoeira-ginga",
+      "chicken-dance",
+      "twist",
+      "african-rainbow"
+    ],
+    "release": [
+      "body-wave",
+      "rumba",
+      "salsa",
+      "arm-wave",
+      "listening"
+    ]
+  },
+  "motifs": [
+    {
+      "name": "Glide / isolate / release",
+      "counts": [
+        8,
+        4,
+        4
+      ],
+      "families": [
+        "footwork",
+        "arms",
+        "flow"
+      ],
+      "groove": 0.08
+    },
+    {
+      "name": "Call / answer / reprise",
+      "counts": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "families": [
+        "hits",
+        "latin",
+        "hits",
+        "turn"
+      ],
+      "groove": -0.06
+    },
+    {
+      "name": "Travel / double accent",
+      "counts": [
+        8,
+        4,
+        2,
+        2
+      ],
+      "families": [
+        "footwork",
+        "reach",
+        "hits",
+        "arms"
+      ],
+      "groove": 0.1
+    },
+    {
+      "name": "Wave / turn / resolve",
+      "counts": [
+        4,
+        8,
+        4
+      ],
+      "families": [
+        "flow",
+        "turn",
+        "latin"
+      ],
+      "groove": -0.08
+    },
+    {
+      "name": "Lock / step / counterpoint",
+      "counts": [
+        4,
+        4,
+        8
+      ],
+      "families": [
+        "hits",
+        "footwork",
+        "latin"
+      ],
+      "groove": 0.06
+    },
+    {
+      "name": "Long-form flow",
+      "counts": [
+        8,
+        8
+      ],
+      "families": [
+        "latin",
+        "flow"
+      ],
+      "groove": 0
+    }
+  ]
+}
