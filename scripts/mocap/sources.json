@@ -1,0 +1,25 @@
+{
+  "note": "Reference videos the captured dances were measured from. Downloads live in assets/reference/dance-videos/ (ignored by git). 'cuts' marks edited compilations whose shots are separate takes; 'pick' chooses the dancer when several are in frame; 'anchor' is how beatsync.py places the take on the beat: the hips' bounce (default) or 'landing' for styles without a steady bounce.",
+  "videos": [
+    { "id": "q-SARJ2QkTQ", "title": "Monday Freestyle! #shuffle #shuffledance #howto #freestyle", "channel": "SOFÍA SOFÍA", "style": "shuffle / cutting shapes freestyle", "cuts": false },
+    { "id": "KjkieDpLzMQ", "title": "Weekend Shuffle-Cutting Shapes.", "channel": "SOFÍA SOFÍA", "style": "shuffle / cutting shapes", "cuts": false },
+    { "id": "xj2W6f1H85g", "title": "Shuffle Dancing! #shuffle #shuffledance", "channel": "SOFÍA SOFÍA", "style": "shuffle", "cuts": false },
+    { "id": "VsI1tiJkJBE", "title": "Like I Do Shuffle/Cutting shapes dance.", "channel": "SOFÍA SOFÍA", "style": "shuffle / cutting shapes", "cuts": false },
+    { "id": "E8ZA7ryscmU", "title": "Tutorial How to Shuffle-Cuttingshapes.", "channel": "SOFÍA SOFÍA", "style": "shuffle tutorial", "cuts": false },
+    { "id": "FdNs0tVMOoc", "title": "50 Shuffling and Cutting Shapes Dance Moves in 2 minutes", "channel": "Emylee x The Shuffle Vault", "style": "shuffle move catalogue, four counts per move", "cuts": true },
+    { "id": "p2JrE6JICKk", "title": "47 Shuffle Dance Moves in 3 MINUTES", "channel": "Zanouji", "style": "shuffle move catalogue, eight counts per move", "cuts": true },
+    { "id": "eBrJoZSAwGI", "title": "Footwork Demo / Hiro Suzuki Freestyle House Streetdance / URBAN DANCE CAMP", "channel": "URBAN DANCE CAMP", "style": "house footwork", "cuts": false },
+    { "id": "cU4VZSGCiOw", "title": "Reo House Freestyle", "channel": "Style Dance Industry", "style": "house freestyle", "cuts": false },
+    { "id": "82L37zmXjU4", "title": "15 Old School Hip Hop Dance Steps With Names", "channel": "Prosenjit Guy Kundu", "style": "old-school hip-hop party steps", "cuts": false, "pick": "left", "tracked": "the dancer on the right: both dance the same steps, and the tracker stayed with the first one it found in the intro" },
+    { "id": "GH79MhBHN5s", "title": "20s Charleston Dance - \"Black Bottom\"", "channel": "JazzyFeet", "style": "1920s solo Charleston", "cuts": false, "anchor": "landing" },
+    { "id": "bkPUC3gWvbE", "title": "20s Charleston Dance - \"Charleston\" by Enoch Light", "channel": "JazzyFeet", "style": "1920s solo Charleston", "cuts": false, "anchor": "landing" },
+    { "id": "TDNcTS6bjt4", "title": "Locking basics / steps & names / dancers guide", "channel": "Loïc Légendes urbaines", "style": "locking basics, one step after another", "cuts": false, "anchor": "landing" },
+    { "id": "KwTf99PptJQ", "title": "Michelle Oppenshaw Locking Freestyle Solo - Locking4Life - Bruno Mars Uptown Funk", "channel": "Wesley Grainger", "style": "locking freestyle", "cuts": false, "anchor": "landing" },
+    { "id": "G6bndSwWBUg", "title": "15 Basic Top Rock for beginners by Bimal Rana | Bboy tutorial", "channel": "Bimal Rana", "style": "toprock basics, one step after another", "cuts": false, "anchor": "landing" },
+    { "id": "r-q8cefnHZ8", "title": "Disco inferno- The Tramps | DiscoDance  (Coreografia 70.80) Dance Video", "channel": "Disco Dance", "style": "disco routine", "cuts": false, "anchor": "landing" },
+    { "id": "Np4hUKc9amo", "title": "MY TOP 8 AFRO DANCE MOVES/STEPS", "channel": "Mubanga Studios", "style": "afro dance steps, one after another", "cuts": false },
+    { "id": "bCq5WL2Lzps", "title": "Shuffle/Cutting shapes freestyle dance! #shuffle #shuffledance", "channel": "SOFÍA SOFÍA", "style": "shuffle / cutting shapes freestyle", "cuts": false },
+    { "id": "g46heJKdY8U", "title": "Toprock | 14 Variations | salsa rock Step | Bboy Toprock Compilation | Breaking Tutorial (1min)", "channel": "Dança no JAPÃO", "style": "toprock variations, one after another", "cuts": true, "anchor": "landing" },
+    { "id": "P2bS_s55Xz4", "title": "Toprock Choreography | Volume 1 | Simply Swagg Dance Studio", "channel": "Simply Swagg Dance Studio aka FreshFactory Toronto", "style": "toprock routine", "cuts": false }
+  ]
+}

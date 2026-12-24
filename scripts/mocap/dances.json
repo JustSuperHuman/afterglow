@@ -1,0 +1,301 @@
+{
+  "note": "Catalogue dances assembled from captured phrases. 'from' is a beat in the source's own count (see assets/reference/motions/beat/<src>.json); blocks start on that source's count one. 'tempo' is the tempo the phrases were danced at.",
+  "dances": [
+    {
+      "id": "cutting-shapes",
+      "label": "Cutting shapes",
+      "tempo": 130,
+      "energy": 0.85,
+      "blocks": [
+        {
+          "src": "q-SARJ2QkTQ",
+          "from": 8,
+          "counts": 64
+        },
+        {
+          "src": "q-SARJ2QkTQ",
+          "from": 112,
+          "counts": 32,
+          "mirror": true
+        }
+      ]
+    },
+    {
+      "id": "weekend-shuffle",
+      "label": "Weekend shuffle",
+      "tempo": 122,
+      "energy": 0.8,
+      "blocks": [
+        {
+          "src": "KjkieDpLzMQ",
+          "from": 3,
+          "counts": 64
+        },
+        {
+          "src": "KjkieDpLzMQ",
+          "from": 3,
+          "counts": 32,
+          "mirror": true
+        }
+      ]
+    },
+    {
+      "id": "sunset-shuffle",
+      "label": "Sunset shuffle",
+      "tempo": 128,
+      "energy": 0.9,
+      "blocks": [
+        {
+          "src": "xj2W6f1H85g",
+          "from": 10,
+          "counts": 64
+        },
+        {
+          "src": "VsI1tiJkJBE",
+          "from": 8,
+          "counts": 32
+        }
+      ]
+    },
+    {
+      "id": "house-footwork",
+      "label": "House footwork",
+      "tempo": 121,
+      "energy": 0.75,
+      "blocks": [
+        {
+          "src": "eBrJoZSAwGI",
+          "from": 15,
+          "counts": 64
+        },
+        {
+          "src": "eBrJoZSAwGI",
+          "from": 111,
+          "counts": 16
+        },
+        {
+          "src": "eBrJoZSAwGI",
+          "from": 151,
+          "counts": 16
+        }
+      ]
+    },
+    {
+      "id": "loft-house",
+      "label": "Loft house",
+      "tempo": 125,
+      "energy": 0.7,
+      "blocks": [
+        {
+          "src": "cU4VZSGCiOw",
+          "from": 17,
+          "counts": 48
+        },
+        {
+          "src": "cU4VZSGCiOw",
+          "from": 97,
+          "counts": 24
+        },
+        {
+          "src": "cU4VZSGCiOw",
+          "from": 17,
+          "counts": 24,
+          "mirror": true
+        }
+      ]
+    },
+    {
+      "id": "block-party",
+      "label": "Block party",
+      "tempo": 116,
+      "energy": 0.85,
+      "blocks": [
+        {
+          "src": "82L37zmXjU4",
+          "from": 11,
+          "counts": 72
+        },
+        {
+          "src": "82L37zmXjU4",
+          "from": 11,
+          "counts": 24,
+          "mirror": true
+        }
+      ]
+    },
+    {
+      "id": "shuffle-classics",
+      "label": "Shuffle classics",
+      "tempo": 120,
+      "energy": 0.8,
+      "blocks": [
+        {
+          "src": "p2JrE6JICKk",
+          "from": 113,
+          "counts": 8,
+          "move": "T-step"
+        },
+        {
+          "src": "p2JrE6JICKk",
+          "from": 137,
+          "counts": 8,
+          "move": "T-step heel toe"
+        },
+        {
+          "src": "p2JrE6JICKk",
+          "from": 41,
+          "counts": 8,
+          "move": "Running man and heel twist"
+        },
+        {
+          "src": "p2JrE6JICKk",
+          "from": 49,
+          "counts": 8,
+          "move": "Running man and T-step"
+        },
+        {
+          "src": "p2JrE6JICKk",
+          "from": 153,
+          "counts": 8,
+          "move": "Spongebob"
+        },
+        {
+          "src": "p2JrE6JICKk",
+          "from": 169,
+          "counts": 8,
+          "move": "Spongebob kick"
+        },
+        {
+          "src": "p2JrE6JICKk",
+          "from": 193,
+          "counts": 8,
+          "move": "Charleston"
+        },
+        {
+          "src": "p2JrE6JICKk",
+          "from": 209,
+          "counts": 8,
+          "move": "Charleston and cowtail"
+        },
+        {
+          "src": "p2JrE6JICKk",
+          "from": 233,
+          "counts": 8,
+          "move": "Criss cross"
+        },
+        {
+          "src": "p2JrE6JICKk",
+          "from": 249,
+          "counts": 8,
+          "move": "Criss cross variation"
+        },
+        {
+          "src": "p2JrE6JICKk",
+          "from": 273,
+          "counts": 8,
+          "move": "V-step"
+        },
+        {
+          "src": "p2JrE6JICKk",
+          "from": 57,
+          "counts": 8,
+          "move": "Running man and kick"
+        }
+      ]
+    },
+    {
+      "id": "solo-charleston",
+      "label": "Solo Charleston",
+      "tempo": 114,
+      "energy": 0.85,
+      "blocks": [
+        {
+          "src": "GH79MhBHN5s",
+          "from": 16,
+          "counts": 48
+        },
+        {
+          "src": "GH79MhBHN5s",
+          "from": 136,
+          "counts": 48
+        }
+      ]
+    },
+    {
+      "id": "afro-steps",
+      "label": "Afro steps",
+      "tempo": 114,
+      "energy": 0.8,
+      "blocks": [
+        {
+          "src": "Np4hUKc9amo",
+          "from": 12,
+          "counts": 80
+        },
+        {
+          "src": "Np4hUKc9amo",
+          "from": 12,
+          "counts": 16,
+          "mirror": true
+        }
+      ]
+    },
+    {
+      "id": "disco-floor",
+      "label": "Disco floor",
+      "tempo": 130,
+      "energy": 0.75,
+      "blocks": [
+        {
+          "src": "r-q8cefnHZ8",
+          "from": 48,
+          "counts": 96,
+          "yaw": -15
+        }
+      ]
+    },
+    {
+      "id": "funk-locking",
+      "label": "Funk locking",
+      "tempo": 115,
+      "energy": 0.8,
+      "blocks": [
+        {
+          "src": "KwTf99PptJQ",
+          "from": 56,
+          "counts": 80
+        },
+        {
+          "src": "KwTf99PptJQ",
+          "from": 96,
+          "counts": 16,
+          "mirror": true
+        }
+      ]
+    },
+    {
+      "id": "toprock",
+      "label": "Toprock",
+      "tempo": 120,
+      "energy": 0.85,
+      "blocks": [
+        {
+          "src": "P2bS_s55Xz4",
+          "from": 48,
+          "counts": 40
+        },
+        {
+          "src": "P2bS_s55Xz4",
+          "from": 104,
+          "counts": 32
+        },
+        {
+          "src": "P2bS_s55Xz4",
+          "from": 48,
+          "counts": 24,
+          "mirror": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" class="sh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f8fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Six exercises from the JustGains library, performed in 3D. Turn the camera to see the form from any side.">
+  <title>Exercise library in 3D · JustGains</title>
+  <meta property="og:title" content="Exercise library in 3D · JustGains">
+  <meta property="og:description" content="Six exercises from the JustGains library, performed in 3D. Turn the camera to see the form from any side.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232f5bff'/%3E%3Cpath d='M9 12v8M23 12v8M9 16h14M6 14v4M26 14v4' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./page.css">
+</head>
+<body>
+  <div class="xd-app">
+    <header class="sh-topbar xd-top">
+      <span class="sh-wordmark">Just<b>Gains</b></span>
+      <span class="sh-crumbs"><span class="sep">/</span>Exercise library in 3D</span>
+    </header>
+
+    <main class="xd-stage" id="stage" aria-busy="true">
+      <canvas id="view" aria-label="The performer doing the exercise. Drag to turn the camera."></canvas>
+      <div class="xd-title">
+        <p class="sh-eyebrow">Motion captured from the library clip</p>
+        <h1 id="name">&nbsp;</h1>
+        <p class="xd-by"><span id="performer"></span><span class="sh-pill" id="equipment" hidden></span></p>
+      </div>
+      <figure class="sh-card xd-clip" id="clip" hidden>
+        <video id="film" muted playsinline loop preload="auto" aria-label="The library clip this motion was captured from"></video>
+        <figcaption class="sh-eyebrow">Library clip</figcaption>
+      </figure>
+      <div class="sh-card xd-hint" id="hint" data-seen>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.466 7.5C15.643 4.237 13.952 2 12 2 9.239 2 7 6.477 7 12s2.239 10 5 10c.342 0 .677-.069 1-.2"/><path d="m15.194 13.707 3.814 1.86-1.86 3.814"/><path d="M19 15.57c-1.804.885-4.274 1.43-7 1.43-5.523 0-10-2.239-10-5s4.477-5 10-5c4.838 0 8.873 1.718 9.8 4"/></svg><i id="hint-turn"></i></span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/></svg><i id="hint-zoom"></i></span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/></svg><i id="hint-move"></i></span>
+      </div>
+      <div class="sh-card xd-wait" id="wait" role="status">
+        <p><span class="sh-spinner"></span><span id="wait-text">Loading the exercises…</span></p>
+        <div class="xd-bar"><i id="wait-bar"></i></div>
+        <small id="wait-size">&nbsp;</small>
+      </div>
+      <div class="sh-alert sh-alert--error xd-fail" id="fail" role="alert" hidden>
+        <span id="fail-text"></span>
+        <button class="sh-btn" id="retry" type="button">Try again</button>
+      </div>
+    </main>
+
+    <aside class="xd-panel">
+      <p class="sh-nav-group" id="list-label">Exercises</p>
+      <div class="xd-list" id="list" role="group" aria-labelledby="list-label"></div>
+      <div class="xd-controls">
+        <button class="sh-btn sh-btn--primary sh-btn--icon" id="play" type="button" aria-label="Pause" title="Pause"></button>
+        <div class="sh-seg" role="group" aria-label="Speed">
+          <button type="button" data-rate="0.5" aria-pressed="false" aria-label="Half speed" title="Half speed">0.5×</button>
+          <button type="button" data-rate="1" aria-pressed="true" aria-label="Full speed" title="Full speed">1×</button>
+        </div>
+        <button class="sh-btn xd-toggle xd-push" id="clip-toggle" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4"/><rect width="10" height="7" x="12" y="13" rx="2"/></svg>
+          Library clip
+        </button>
+        <button class="sh-btn sh-btn--ghost sh-btn--icon" id="reset" type="button" aria-label="Reset the camera" title="Reset the camera">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+      </div>
+    </aside>
+  </div>
+  <script type="module" src="./page.ts"></script>
+</body>
+</html>
